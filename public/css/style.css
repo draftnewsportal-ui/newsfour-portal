@@ -1505,3 +1505,14 @@ body {
   animation: swipeLeftIn 0.4s ease-out !important;
 }
 
+
+/* V15: Stop scrolling completely & Fast 0.2s Swipe-Left */
+.ticker-track {
+  animation: none !important;
+  transform: none !important;
+}
+
+.breaking-slide-box {
+  animation: swipeLeftIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+

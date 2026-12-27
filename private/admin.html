@@ -363,8 +363,14 @@
             </select>
           </div>
           <div>
-            <label class="form-label" style="font-size:0.8rem; color:#991b1b;">Image URL (Optional)</label>
-            <input type="text" id="newBreakingImageInput" class="form-input" placeholder="Paste image link (optional)...">
+            <label class="form-label" style="font-size:0.8rem; color:#991b1b;">Image (Optional)</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="text" id="newBreakingImageInput" class="form-input" placeholder="Paste image link or upload..." style="flex:1;">
+              <label style="background:#e5e7eb; padding:0.6rem 0.75rem; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
+                <i class="fa-solid fa-upload"></i> Upload
+                <input type="file" id="breakingImageFileInput" accept="image/*" style="display:none;" onchange="handleBreakingFileUpload(event)">
+              </label>
+            </div>
           </div>
           <button type="button" class="btn-alert-save" onclick="addBreakingItem()" style="height:44px; display:inline-flex; align-items:center; gap:6px;">
             <i class="fa-solid fa-plus"></i> Add

@@ -809,3 +809,24 @@ async function handleSaveContactSettings(e) {
 
 
 
+
+// Upload image from PC for Breaking News Box
+async function handleBreakingFileUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('image', file);
+  try {
+    const res = await cmsFetch('/api/upload', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (res.ok && data.imageUrl) {
+      document.getElementById('newBreakingImageInput').value = data.imageUrl;
+      showNotice('Breaking news image uploaded!');
+    } else {
+      alert('Upload failed: ' + (data.error || 'Unknown error'));
+    }
+  } catch (err) {
+    alert('Error uploading image: ' + err.message);
+  }
+}
+
