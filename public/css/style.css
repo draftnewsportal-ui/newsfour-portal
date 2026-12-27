@@ -1392,3 +1392,18 @@ body {
     height: 76px !important;
   }
 }
+/* Ultra-Minimalistic Overrides (V12) */
+.trio-top-badge {
+  display: none !important;
+}
+
+.category-tag {
+  background: transparent !important;
+  color: #B30000 !important;
+  padding: 0 !important;
+  font-size: 0.68rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  border: none !important;
+}
+
