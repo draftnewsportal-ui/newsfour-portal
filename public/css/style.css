@@ -1516,3 +1516,21 @@ body {
   animation: swipeLeftIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
 
+
+/* V16: Completely neutralize tickerScroll & center breaking box */
+@keyframes tickerScroll {
+  0%, 100% { transform: translateX(0) !important; }
+}
+
+.ticker-track {
+  animation: none !important;
+  transform: translateX(0) !important;
+  width: 100% !important;
+  display: block !important;
+}
+
+.breaking-slide-box {
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
