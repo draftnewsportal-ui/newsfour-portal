@@ -1240,6 +1240,8 @@ a {
 
 /* Crisp Drop-Shadow for Transparent Channel Logo */
 img[src*='logo.png'] {
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));
+  object-fit: contain;
+  max-width: 100%;
 }
 
