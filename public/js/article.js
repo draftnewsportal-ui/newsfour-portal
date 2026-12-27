@@ -104,7 +104,7 @@ function renderBreakingTicker(breakingData) {
     breakingSlideTimer = setInterval(() => {
       currentIndex = (currentIndex + 1) % items.length;
       showSlide(currentIndex);
-    }, 4500);
+    }, 6000);
   }
 }
 
