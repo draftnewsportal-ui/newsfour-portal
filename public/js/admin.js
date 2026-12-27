@@ -122,9 +122,11 @@ function renderBreakingItemsList() {
 async function addBreakingItem() {
   const textInput = document.getElementById('newBreakingTextInput');
   const storySelect = document.getElementById('newBreakingStorySelect');
+  const imageInput = document.getElementById('newBreakingImageInput');
 
   const text = textInput.value.trim();
   const link = storySelect.value;
+  const imageUrl = imageInput ? imageInput.value.trim() : '';
 
   if (!text) {
     alert('Please enter a headline text for the breaking news item.');
@@ -135,12 +137,14 @@ async function addBreakingItem() {
   const newItem = {
     id: `brk-${Date.now()}`,
     text,
-    link
+    link,
+    ...(imageUrl ? { imageUrl } : {})
   };
 
   currentBreakingItems.push(newItem);
   textInput.value = '';
   storySelect.value = '';
+  if (imageInput) imageInput.value = '';
 
   await saveBreakingAlert();
 }
