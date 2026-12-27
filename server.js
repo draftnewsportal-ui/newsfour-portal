@@ -8,10 +8,12 @@ const crypto = require('crypto');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Ensure data and uploads directories exist
+// Ensure data, private, and uploads directories exist
 const dataDir = path.join(__dirname, 'data');
+const privateDir = path.join(__dirname, 'private');
 const uploadsDir = path.join(__dirname, 'public', 'uploads');
 if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+if (!fs.existsSync(privateDir)) fs.mkdirSync(privateDir, { recursive: true });
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
 const articlesFile = path.join(dataDir, 'articles.json');
@@ -26,16 +28,88 @@ function hashPassword(pwd) {
   return crypto.createHash('sha256').update(String(pwd) + AUTH_SALT).digest('hex');
 }
 
-function initAuth() {
-  const defaultAuth = {
-    passwordHash: hashPassword(DEFAULT_CMS_PASSWORD),
-    updatedAt: new Date().toISOString()
-  };
-  return readJson(authFile, defaultAuth);
+// Timing-safe constant-time password comparison to block timing attacks
+function verifyPassword(inputPassword, storedHash) {
+  if (!inputPassword || !storedHash) return false;
+  const inputHash = hashPassword(inputPassword);
+  const inputBuf = Buffer.from(inputHash, 'utf8');
+  const storedBuf = Buffer.from(storedHash, 'utf8');
+  if (inputBuf.length !== storedBuf.length) return false;
+  return crypto.timingSafeEqual(inputBuf, storedBuf);
 }
 
-// In-memory active sessions map (token -> { createdAt, expiresAt })
+function initAuth() {
+  const defaultAuth = {
+    passwordHash: hashPassword(process.env.CMS_PASSWORD || DEFAULT_CMS_PASSWORD),
+    updatedAt: new Date().toISOString()
+  };
+  const current = readJson(authFile, defaultAuth);
+  // If CMS_PASSWORD environment variable is configured in Render, synchronize it
+  if (process.env.CMS_PASSWORD && !verifyPassword(process.env.CMS_PASSWORD, current.passwordHash)) {
+    current.passwordHash = hashPassword(process.env.CMS_PASSWORD);
+    current.updatedAt = new Date().toISOString();
+    writeJson(authFile, current);
+  }
+  return current;
+}
+
+// In-memory active sessions map (token -> { createdAt, expiresAt, ip })
 const activeSessions = new Map();
+
+// --- BRUTE FORCE & RATE LIMITING DEFENSE ---
+const loginAttempts = new Map(); // ip -> { count, lockedUntil }
+const apiRateMap = new Map();    // ip -> { count, resetAt }
+
+function getClientIp(req) {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (forwarded) {
+    return String(forwarded).split(',')[0].trim();
+  }
+  return req.socket?.remoteAddress || req.ip || '127.0.0.1';
+}
+
+function checkLoginRateLimit(req, res, next) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const record = loginAttempts.get(ip) || { count: 0, lockedUntil: 0 };
+
+  if (record.lockedUntil > now) {
+    const remainingMins = Math.ceil((record.lockedUntil - now) / 60000);
+    return res.status(429).json({
+      error: `Security Lockout: Too many failed login attempts from this IP. Access is temporarily locked for ${remainingMins} minute(s) to protect the editorial desk.`
+    });
+  }
+  next();
+}
+
+function recordFailedLogin(req) {
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const record = loginAttempts.get(ip) || { count: 0, lockedUntil: 0 };
+  record.count += 1;
+  // After 5 consecutive failed attempts, lock out for 15 minutes
+  if (record.count >= 5) {
+    record.lockedUntil = now + 15 * 60 * 1000;
+    console.warn(`[SECURITY ALERT] IP ${ip} locked out for 15 minutes due to 5 consecutive failed login attempts.`);
+  }
+  loginAttempts.set(ip, record);
+}
+
+function recordSuccessfulLogin(req) {
+  const ip = getClientIp(req);
+  loginAttempts.delete(ip);
+}
+
+// Cleanup expired rate limiting records every 10 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, rec] of loginAttempts.entries()) {
+    if (rec.lockedUntil < now && rec.count < 5) loginAttempts.delete(ip);
+  }
+  for (const [ip, rec] of apiRateMap.entries()) {
+    if (rec.resetAt < now) apiRateMap.delete(ip);
+  }
+}, 10 * 60 * 1000).unref();
 
 function getAuthToken(req) {
   const authHeader = req.headers.authorization;
@@ -83,14 +157,26 @@ function requireAuthPage(req, res, next) {
   return res.redirect('/login.html');
 }
 
+// --- HTTP SECURITY HEADERS & DEFENSE ---
+app.disable('x-powered-by'); // Block server profiling
+
+app.use((req, res, next) => {
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN'); // Clickjacking protection
+  res.setHeader('X-Content-Type-Options', 'nosniff'); // MIME sniffing protection
+  res.setHeader('X-XSS-Protection', '1; mode=block'); // XSS filter protection
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+  next();
+});
+
 // Middleware
 app.use(cors());
-app.use(express.json({ limit: '15mb' }));
-app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// 🔒 Protected CMS Page Route (Gates /admin and /admin.html)
+// 🔒 Protected CMS Page Route - Physically served from /private (Never accessible via static route)
 app.get(['/admin', '/admin.html'], requireAuthPage, (req, res) => {
-  res.sendFile('admin.html', { root: path.join(__dirname, 'public') });
+  res.sendFile('admin.html', { root: privateDir });
 });
 
 // Serve public static assets
@@ -121,24 +207,31 @@ function writeJson(file, data) {
   }
 }
 
-// Multer storage for image uploads
+// Hardened Multer storage for image uploads (Strict Whitelist & Cryptographic Renaming)
+const ALLOWED_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
+const ALLOWED_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadsDir),
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname);
-    const safeName = `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`;
+    const ext = path.extname(file.originalname).toLowerCase();
+    const safeExt = ALLOWED_EXTS.has(ext) ? ext : '.jpg';
+    const safeName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${safeExt}`;
     cb(null, safeName);
   }
 });
+
 const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  limits: { fileSize: 8 * 1024 * 1024 }, // 8MB limit
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
-      cb(null, true);
-    } else {
-      cb(new Error('Only image files are allowed.'));
+    const ext = path.extname(file.originalname).toLowerCase();
+    const mime = (file.mimetype || '').toLowerCase();
+    // Block dangerous extensions including .svg (can contain script tags), .html, .php, etc.
+    if (!ALLOWED_EXTS.has(ext) || !ALLOWED_MIMES.has(mime)) {
+      return cb(new Error('Security Block: Only safe image files (.jpg, .jpeg, .png, .webp, .gif) are allowed.'));
     }
+    cb(null, true);
   }
 });
 
@@ -267,28 +360,47 @@ if (!fs.existsSync(articlesFile)) writeJson(articlesFile, defaultArticles);
 
 // --- REST API ROUTES ---
 
-// 0. AUTHENTICATION ENDPOINTS
-app.post('/api/auth/login', (req, res) => {
+// 0. AUTHENTICATION ENDPOINTS (Guarded by Brute-Force Rate Limiting & Timing-Safe Hashing)
+app.post('/api/auth/login', checkLoginRateLimit, (req, res) => {
   const { password } = req.body;
-  if (!password) {
+  if (!password || typeof password !== 'string') {
     return res.status(400).json({ error: 'Password is required.' });
   }
 
   const authData = initAuth();
-  const inputHash = hashPassword(password.trim());
+  const trimmed = password.trim();
+  const isMatch = verifyPassword(trimmed, authData.passwordHash);
 
-  if (inputHash !== authData.passwordHash) {
-    return res.status(401).json({ error: 'Incorrect password. Access denied.' });
+  if (!isMatch) {
+    recordFailedLogin(req);
+    // Artificial 300ms delay to frustrate automated brute-force scripts
+    return setTimeout(() => {
+      res.status(401).json({ error: 'Incorrect password. Access denied.' });
+    }, 300);
   }
+
+  // Clear any failed attempts on success
+  recordSuccessfulLogin(req);
 
   const token = crypto.randomBytes(32).toString('hex');
   const maxAgeMs = 7 * 24 * 60 * 60 * 1000; // 7 days
   activeSessions.set(token, {
     createdAt: Date.now(),
-    expiresAt: Date.now() + maxAgeMs
+    expiresAt: Date.now() + maxAgeMs,
+    ip: getClientIp(req)
   });
 
-  res.setHeader('Set-Cookie', `cms_token=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(maxAgeMs / 1000)}`);
+  const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+  const cookieFlags = [
+    `cms_token=${token}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${Math.floor(maxAgeMs / 1000)}`,
+    isHttps ? 'Secure' : ''
+  ].filter(Boolean).join('; ');
+
+  res.setHeader('Set-Cookie', cookieFlags);
   res.json({ success: true, token, message: 'Logged in successfully.' });
 });
 
@@ -310,12 +422,12 @@ app.post('/api/auth/change-password', requireAuthApi, (req, res) => {
   if (!currentPassword || !newPassword) {
     return res.status(400).json({ error: 'Current password and new password are required.' });
   }
-  if (newPassword.trim().length < 4) {
-    return res.status(400).json({ error: 'New password must be at least 4 characters long.' });
+  if (typeof newPassword !== 'string' || newPassword.trim().length < 6) {
+    return res.status(400).json({ error: 'New password must be at least 6 characters long for security.' });
   }
 
   const authData = initAuth();
-  if (hashPassword(currentPassword.trim()) !== authData.passwordHash) {
+  if (!verifyPassword(currentPassword.trim(), authData.passwordHash)) {
     return res.status(400).json({ error: 'Current password is incorrect.' });
   }
 
@@ -323,7 +435,10 @@ app.post('/api/auth/change-password', requireAuthApi, (req, res) => {
   authData.updatedAt = new Date().toISOString();
   writeJson(authFile, authData);
 
-  res.json({ success: true, message: 'Password updated successfully!' });
+  // 🔒 Security best-practice: Revoke ALL existing active sessions everywhere upon password change
+  activeSessions.clear();
+
+  res.json({ success: true, message: 'Password updated successfully! All active sessions have been refreshed.' });
 });
 
 // 1. Get Portal Settings & Breaking News Alert
@@ -417,7 +532,19 @@ app.post('/api/articles', requireAuthApi, (req, res) => {
     isLead
   } = req.body;
 
-  if (!title || !content) {
+  function cleanInput(val, maxLen = 1000) {
+    if (typeof val !== 'string') return '';
+    return val.replace(/\0/g, '').trim().slice(0, maxLen);
+  }
+
+  const cleanTitle = cleanInput(title, 350);
+  const cleanContent = cleanInput(content, 150000);
+  const cleanCategory = cleanInput(category, 60) || 'കേരളം';
+  const cleanAuthor = cleanInput(author, 120) || 'ആഷിഖ് / റിപ്പോർട്ടർ';
+  const cleanImageUrl = cleanInput(imageUrl, 1500);
+  const cleanCaption = cleanInput(imageCaption, 400);
+
+  if (!cleanTitle || !cleanContent) {
     return res.status(400).json({ error: 'Title and Content are required.' });
   }
 
@@ -429,20 +556,20 @@ app.post('/api/articles', requireAuthApi, (req, res) => {
   }
 
   // Compute excerpt if not provided (first 180 chars)
-  const computedExcerpt = excerpt && excerpt.trim()
-    ? excerpt.trim()
-    : content.replace(/###|##|#|\*\*|\*|_|\[.*?\]\(.*?\)/g, '').slice(0, 180).trim() + '...';
+  const computedExcerpt = excerpt && typeof excerpt === 'string' && excerpt.trim()
+    ? cleanInput(excerpt, 300)
+    : cleanContent.replace(/###|##|#|\*\*|\*|_|\[.*?\]\(.*?\)/g, '').slice(0, 180).trim() + '...';
 
   const newArticle = {
     id: `art-${crypto.randomUUID().slice(0, 8)}`,
-    title: title.trim(),
-    slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
-    category: category || 'കേരളം',
-    author: author && author.trim() ? author.trim() : 'ആഷിഖ് / റിപ്പോർട്ടർ',
-    imageUrl: imageUrl || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80',
-    imageCaption: imageCaption || '',
+    title: cleanTitle,
+    slug: cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+    category: cleanCategory,
+    author: cleanAuthor,
+    imageUrl: cleanImageUrl || 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80',
+    imageCaption: cleanCaption,
     excerpt: computedExcerpt,
-    content: content.trim(),
+    content: cleanContent,
     isBreaking: Boolean(isBreaking),
     isLead: Boolean(isLead),
     views: 0,
@@ -491,7 +618,19 @@ app.put('/api/articles/:id', requireAuthApi, (req, res) => {
     isLead
   } = req.body;
 
-  if (!title || !content) {
+  function cleanInput(val, maxLen = 1000) {
+    if (typeof val !== 'string') return '';
+    return val.replace(/\0/g, '').trim().slice(0, maxLen);
+  }
+
+  const cleanTitle = cleanInput(title, 350);
+  const cleanContent = cleanInput(content, 150000);
+  const cleanCategory = cleanInput(category, 60);
+  const cleanAuthor = cleanInput(author, 120);
+  const cleanImageUrl = cleanInput(imageUrl, 1500);
+  const cleanCaption = cleanInput(imageCaption, 400);
+
+  if (!cleanTitle || !cleanContent) {
     return res.status(400).json({ error: 'Title and Content are required.' });
   }
 
@@ -509,18 +648,18 @@ app.put('/api/articles/:id', requireAuthApi, (req, res) => {
     });
   }
 
-  const computedExcerpt = excerpt && excerpt.trim()
-    ? excerpt.trim()
-    : content.replace(/###|##|#|\*\*|\*|_|\[.*?\]\(.*?\)/g, '').slice(0, 180).trim() + '...';
+  const computedExcerpt = excerpt && typeof excerpt === 'string' && excerpt.trim()
+    ? cleanInput(excerpt, 300)
+    : cleanContent.replace(/###|##|#|\*\*|\*|_|\[.*?\]\(.*?\)/g, '').slice(0, 180).trim() + '...';
 
   articles[index] = {
     ...articles[index],
-    title: title.trim(),
-    slug: title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
-    category: category || articles[index].category,
-    author: author && author.trim() ? author.trim() : articles[index].author,
-    imageUrl: imageUrl || articles[index].imageUrl,
-    imageCaption: imageCaption !== undefined ? imageCaption : articles[index].imageCaption,
+    title: cleanTitle,
+    slug: cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, ''),
+    category: cleanCategory || articles[index].category,
+    author: cleanAuthor || articles[index].author,
+    imageUrl: cleanImageUrl || articles[index].imageUrl,
+    imageCaption: cleanCaption !== undefined ? cleanCaption : articles[index].imageCaption,
     excerpt: computedExcerpt,
     content: content.trim(),
     isBreaking: Boolean(isBreaking),
