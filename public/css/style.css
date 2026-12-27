@@ -286,7 +286,7 @@ a {
   width: auto;
   max-width: 100%;
   object-fit: contain;
-  margin-left: -26px;
+  margin-left: -34px;
   filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.12));
   transition: transform 0.2s ease;
 }
@@ -1243,8 +1243,8 @@ a {
 /* Masthead Bottom Meta Row (Date & Digital Edition below Logo & Name) */
 .masthead-meta-row {
   width: 100%;
-  margin-top: -12px;
-  padding-top: 0.15rem;
+  margin-top: -18px;
+  padding-top: 0.1rem;
   border-top: 1px solid #e2e8f0;
   display: flex;
   justify-content: center;
