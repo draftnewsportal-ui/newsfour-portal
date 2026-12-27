@@ -55,6 +55,8 @@ async function loadSettings() {
   }
 }
 
+let breakingSlideTimer = null;
+
 function renderBreakingTicker(breakingData) {
   const bar = document.getElementById('breakingBar');
   const group1 = document.getElementById('breakingGroup1');
@@ -78,18 +80,32 @@ function renderBreakingTicker(breakingData) {
   }
 
   bar.classList.remove('hidden');
+  if (group2) group2.style.display = 'none';
 
-  const itemsHtml = items.map(item => `
-    <span class="ticker-item">
-      <a href="${item.link ? escapeHtml(item.link) : '#'}">
-        ${escapeHtml(item.text)}
-      </a>
-      <span class="ticker-separator">✦</span>
-    </span>
-  `).join('');
+  let currentIndex = 0;
+  function showSlide(idx) {
+    const item = items[idx];
+    const thumb = item.imageUrl
+      ? `<img src="${escapeHtml(item.imageUrl)}" alt="" class="breaking-slide-thumb">`
+      : '';
+    if (group1) {
+      group1.innerHTML = `
+        <a href="${item.link ? escapeHtml(item.link) : '#'}" class="breaking-slide-box">
+          ${thumb}
+          <span class="breaking-slide-text">${escapeHtml(item.text)}</span>
+        </a>
+      `;
+    }
+  }
 
-  if (group1) group1.innerHTML = itemsHtml;
-  if (group2) group2.innerHTML = itemsHtml;
+  showSlide(0);
+  if (breakingSlideTimer) clearInterval(breakingSlideTimer);
+  if (items.length > 1) {
+    breakingSlideTimer = setInterval(() => {
+      currentIndex = (currentIndex + 1) % items.length;
+      showSlide(currentIndex);
+    }, 4500);
+  }
 }
 
 // English Segment Names Formatter

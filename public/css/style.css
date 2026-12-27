@@ -1407,3 +1407,82 @@ body {
   border: none !important;
 }
 
+
+/* Remove Unwanted Line Near LATEST NEWS & Sliding Single-News Breaking Box (V13) */
+.section-title {
+  border-left: none !important;
+  padding-left: 0 !important;
+}
+
+.breaking-bar {
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+
+.ticker-wrap {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ticker-track {
+  animation: none !important;
+  display: block !important;
+  width: 100% !important;
+}
+
+.ticker-group {
+  display: block !important;
+  width: 100% !important;
+}
+
+@keyframes slideInFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.breaking-slide-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+  color: #ffffff;
+  text-decoration: none;
+  animation: slideInFade 0.35s ease-out;
+}
+
+.breaking-slide-thumb {
+  width: 28px;
+  height: 28px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 196, 0, 0.7);
+}
+
+.breaking-slide-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .breaking-bar {
+    padding: 0.5rem 0.75rem !important;
+  }
+  .breaking-slide-text {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: 0.86rem;
+    line-height: 1.35;
+  }
+}
+
