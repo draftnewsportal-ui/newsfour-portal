@@ -252,23 +252,15 @@ a {
 
 /* 📰 MASTHEAD - COMBINED LOGO AND "NEWSFOUR" TEXT BRAND LOCKUP */
 .masthead {
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-  border-bottom: 3px solid #FFC400;
+  background: #ffffff;
+  border-bottom: 3px solid #000000;
   padding: 1.35rem 0 1rem;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
-}
-
-.masthead .title-news {
-  color: #ffffff;
-}
-
-.masthead .portal-tagline {
-  color: #cbd5e1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
 }
 
 .masthead-compact {
   padding: 0.75rem 0;
-  border-bottom: 2px solid #FFC400;
+  border-bottom: 2px solid #000000;
 }
 
 .masthead-inner {
@@ -276,7 +268,6 @@ a {
   margin: 0 auto;
   padding: 0 1.25rem;
   display: flex;
-  flex-direction: column;
   justify-content: center;
   align-items: center;
 }
@@ -290,16 +281,16 @@ a {
 }
 
 .portal-logo {
-  height: 92px;
+  height: 110px;
   width: auto;
   max-width: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.22));
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.08));
   transition: transform 0.2s ease;
 }
 
 .masthead-compact .portal-logo {
-  height: 64px;
+  height: 72px;
 }
 
 .masthead-brand:hover .portal-logo {
@@ -1246,96 +1237,3 @@ a {
   font-size: 0.82rem;
   color: #94a3b8;
 }
-
-/* Crisp Drop-Shadow for Transparent Channel Logo */
-img[src*='logo.png'] {
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));
-  object-fit: contain;
-  max-width: 100%;
-}
-
-
-/* Masthead Bottom Meta Row (Date & Digital Edition inside Dark Navy Header) */
-.masthead-meta-row {
-  margin-top: 0.75rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  font-size: 0.82rem;
-  color: #cbd5e1;
-  font-weight: 500;
-  letter-spacing: 0.02em;
-}
-
-.masthead-meta-split {
-  justify-content: space-between;
-}
-
-.masthead-home-link {
-  color: #FFC400;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  transition: opacity 0.15s ease;
-}
-
-.masthead-home-link:hover {
-  opacity: 0.85;
-}
-
-/* Cohesive Dark Navy Accents across Portal */
-.category-tab.active {
-  background-color: #0f172a !important;
-  color: #FFC400 !important;
-  border-color: #0f172a !important;
-}
-
-.site-footer {
-  background: linear-gradient(180deg, #0f172a 0%, #090e1a 100%) !important;
-  border-top: 3px solid #FFC400 !important;
-}
-
-
-/* Broadcast News Look & Feel Matching New NEWSFOUR Logo */
-.nav-bar {
-  border-bottom: 2px solid #0f172a !important;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
-}
-
-.section-title {
-  border-left: 5px solid #B30000;
-  padding-left: 12px;
-  color: #0f172a;
-  letter-spacing: -0.01em;
-}
-
-.story-card, .trio-top-card, .trio-sub-card {
-  border-top: 3px solid #0f172a;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.story-card:hover, .trio-top-card:hover, .trio-sub-card:hover {
-  border-top-color: #FFC400;
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
-}
-
-.category-tag {
-  background: #0f172a !important;
-  color: #FFC400 !important;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-}
-
-@media (max-width: 768px) {
-  .portal-logo {
-    height: 64px !important;
-  }
-  .masthead-compact .portal-logo {
-    height: 50px !important;
-  }
-}
-
