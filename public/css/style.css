@@ -268,6 +268,7 @@ a {
   margin: 0 auto;
   padding: 0 1.25rem;
   display: flex;
+  flex-direction: column;
   justify-content: center;
   align-items: center;
 }
@@ -285,7 +286,7 @@ a {
   width: auto;
   max-width: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.08));
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.12));
   transition: transform 0.2s ease;
 }
 
@@ -1237,3 +1238,36 @@ a {
   font-size: 0.82rem;
   color: #94a3b8;
 }
+
+/* Masthead Bottom Meta Row (Date & Digital Edition below Logo & Name) */
+.masthead-meta-row {
+  width: 100%;
+  margin-top: 0.75rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.84rem;
+  color: #475569;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.masthead-meta-split {
+  justify-content: space-between;
+}
+
+.masthead-home-link {
+  color: #B30000;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.15s ease;
+}
+
+.masthead-home-link:hover {
+  opacity: 0.8;
+}
+
