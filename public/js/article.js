@@ -181,17 +181,6 @@ function renderArticle(art) {
   
   document.getElementById('articleDate').textContent = formattedDate;
 
-  // Genuine Reader View Counts
-  const readCount = Math.max(0, Number(art.views || 0));
-  const viewsEl = document.getElementById('articleViews');
-  if (viewsEl) viewsEl.textContent = readCount.toLocaleString();
-
-  const toolbarViewsEl = document.getElementById('articleViewsToolbar');
-  if (toolbarViewsEl) toolbarViewsEl.textContent = readCount.toLocaleString();
-
-  const readersTextEl = document.getElementById('articleReadersText');
-  if (readersTextEl) readersTextEl.innerHTML = `<strong>${readCount.toLocaleString()}</strong> വായനക്കാർ`;
-
   if (art.isBreaking) {
     document.getElementById('articleBreakingBadge').style.display = 'inline-flex';
   }
