@@ -1253,3 +1253,47 @@ img[src*='logo.png'] {
   max-width: 100%;
 }
 
+
+/* Masthead Bottom Meta Row (Date & Digital Edition inside Dark Navy Header) */
+.masthead-meta-row {
+  margin-top: 0.75rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.82rem;
+  color: #cbd5e1;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.masthead-meta-split {
+  justify-content: space-between;
+}
+
+.masthead-home-link {
+  color: #FFC400;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.15s ease;
+}
+
+.masthead-home-link:hover {
+  opacity: 0.85;
+}
+
+/* Cohesive Dark Navy Accents across Portal */
+.category-tab.active {
+  background-color: #0f172a !important;
+  color: #FFC400 !important;
+  border-color: #0f172a !important;
+}
+
+.site-footer {
+  background: linear-gradient(180deg, #0f172a 0%, #090e1a 100%) !important;
+  border-top: 3px solid #FFC400 !important;
+}
+
