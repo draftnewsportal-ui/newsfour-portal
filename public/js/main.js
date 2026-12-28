@@ -220,21 +220,192 @@ function renderPage() {
   if (countEl) countEl.textContent = `${filtered.length} Stories`;
 }
 
-// 🏆 HERO SECTION: 1 TOP MAIN STORY + 4 BOTTOM STORIES (3 shown on mobile, 4 on desktop)
+// 🏆 HERO BREAKING CAROUSEL (1 Rotating Breaking Box on Top + 4 Bottom Desktop / 3 Mobile)
+// + Synced Scroll-to-Dock Mini Breaking Band
+let heroCarouselTimer = null;
+let heroSlides = [];
+let heroIndex = 0;
+let dockedDismissed = false;
+let scrollWatcherAttached = false;
+
+function stopHeroCarousel() {
+  if (heroCarouselTimer) {
+    clearInterval(heroCarouselTimer);
+    heroCarouselTimer = null;
+  }
+}
+
+function startHeroCarousel() {
+  stopHeroCarousel();
+  if (heroSlides.length > 1) {
+    heroCarouselTimer = setInterval(() => {
+      advanceHeroSlide(1);
+    }, 6500);
+  }
+}
+
+function advanceHeroSlide(dirOrIdx, isExact = false) {
+  if (heroSlides.length <= 1) return;
+  const stage = document.getElementById('heroSlideStage');
+  if (stage) {
+    stage.classList.add('hero-sliding-out');
+  }
+  setTimeout(() => {
+    heroIndex = isExact
+      ? dirOrIdx
+      : (heroIndex + dirOrIdx + heroSlides.length) % heroSlides.length;
+    renderActiveHeroSlide();
+    renderDockedBreakingBar();
+  }, 180);
+}
+
+function renderActiveHeroSlide() {
+  const card = document.getElementById('heroBreakingCard');
+  if (!card || heroSlides.length === 0) return;
+
+  const story = heroSlides[heroIndex];
+  const fallbackImg = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
+
+  const dotsHtml = heroSlides.length > 1
+    ? `<div class="hero-carousel-controls">
+         <div class="hero-dots">
+           ${heroSlides.map((_, i) => `<button type="button" class="hero-dot ${i === heroIndex ? 'active' : ''}" data-idx="${i}" aria-label="Story ${i + 1}"></button>`).join('')}
+         </div>
+         <div class="hero-arrows">
+           <button type="button" class="hero-arrow-btn" data-dir="-1" title="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+           <button type="button" class="hero-arrow-btn" data-dir="1" title="Next"><i class="fa-solid fa-chevron-right"></i></button>
+         </div>
+       </div>`
+    : '';
+
+  card.innerHTML = `
+    <div id="heroSlideStage" class="hero-slide-stage hero-slide-in">
+      <a href="/article.html?id=${story.id}" class="trio-top-img-wrap">
+        <img src="${escapeHtml(story.imageUrl || fallbackImg)}" alt="${escapeHtml(story.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';">
+      </a>
+      <div class="trio-top-body">
+        <div class="hero-label-row">
+          <span class="hero-breaking-label">
+            <span class="hero-breaking-dot"></span> BREAKING NEWS
+          </span>
+          <span class="category-tag">${escapeHtml(formatSegmentName(story.category))}</span>
+        </div>
+        <h2 class="trio-top-title">
+          <a href="/article.html?id=${story.id}">${escapeHtml(story.title)}</a>
+        </h2>
+        <p class="trio-top-excerpt">${escapeHtml(story.excerpt || '')}</p>
+        <div class="hero-footer-row">
+          <div class="trio-meta">
+            <span><i class="fa-regular fa-clock"></i> ${formatTimeAgo(story.publishedAt)}</span>
+            <span><i class="fa-regular fa-user"></i> ${escapeHtml(story.author || 'Reporter')}</span>
+          </div>
+          ${dotsHtml}
+        </div>
+      </div>
+    </div>
+  `;
+
+  card.querySelectorAll('.hero-dot').forEach(dot => {
+    dot.addEventListener('click', (e) => {
+      e.preventDefault();
+      const idx = Number(dot.getAttribute('data-idx'));
+      if (idx !== heroIndex) {
+        advanceHeroSlide(idx, true);
+        startHeroCarousel();
+      }
+    });
+  });
+
+  card.querySelectorAll('.hero-arrow-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const dir = Number(btn.getAttribute('data-dir'));
+      advanceHeroSlide(dir, false);
+      startHeroCarousel();
+    });
+  });
+}
+
+function renderDockedBreakingBar() {
+  const dock = document.getElementById('dockedBreakingBar');
+  if (!dock || heroSlides.length === 0) return;
+
+  const story = heroSlides[heroIndex];
+  const controlsHtml = heroSlides.length > 1
+    ? `<div class="docked-controls">
+         <button type="button" class="docked-nav-btn" data-dir="-1" title="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+         <button type="button" class="docked-nav-btn" data-dir="1" title="Next"><i class="fa-solid fa-chevron-right"></i></button>
+         <button type="button" class="docked-close-btn" title="Hide"><i class="fa-solid fa-xmark"></i></button>
+       </div>`
+    : `<div class="docked-controls">
+         <button type="button" class="docked-close-btn" title="Hide"><i class="fa-solid fa-xmark"></i></button>
+       </div>`;
+
+  dock.innerHTML = `
+    <div class="docked-breaking-inner">
+      <a href="/article.html?id=${story.id}" class="docked-breaking-link docked-slide-in">
+        <span class="docked-pulse-dot" aria-hidden="true"></span>
+        <span class="docked-breaking-text">${escapeHtml(story.title)}</span>
+      </a>
+      ${controlsHtml}
+    </div>
+  `;
+
+  dock.querySelectorAll('.docked-nav-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const dir = Number(btn.getAttribute('data-dir'));
+      advanceHeroSlide(dir, false);
+      startHeroCarousel();
+    });
+  });
+
+  const closeBtn = dock.querySelector('.docked-close-btn');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', () => {
+      dockedDismissed = true;
+      dock.classList.remove('visible');
+    });
+  }
+}
+
+function attachScrollDockWatcher() {
+  if (scrollWatcherAttached) return;
+  scrollWatcherAttached = true;
+
+  const onScroll = () => {
+    const dock = document.getElementById('dockedBreakingBar');
+    const card = document.getElementById('heroBreakingCard');
+    if (!dock || !card || heroSlides.length === 0) return;
+
+    const rect = card.getBoundingClientRect();
+    if (rect.bottom < 12) {
+      if (!dockedDismissed) {
+        dock.classList.add('visible');
+      }
+    } else {
+      dockedDismissed = false;
+      dock.classList.remove('visible');
+    }
+  };
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+}
+
 function renderHeroTrio(articles) {
   const container = document.getElementById('leadSection');
   if (!container) return [];
 
   if (!articles || articles.length === 0) {
     container.style.display = 'none';
+    stopHeroCarousel();
     return [];
   }
   container.style.display = 'flex';
 
-  // 1. Identify Top Featured Story + up to 4 Sub-Stories
+  // 1. Identify Primary Lead Story + Build 3-4 Story Breaking Carousel
   const feat = portalSettings?.featuredStories || {};
   let topStory = null;
-
   if (feat.topId) {
     topStory = articles.find(a => a.id === feat.topId);
   }
@@ -242,6 +413,24 @@ function renderHeroTrio(articles) {
     topStory = articles.find(a => a.isLead) || articles[0];
   }
 
+  heroSlides = [topStory];
+  // Prioritize stories marked isBreaking first
+  for (const art of articles) {
+    if (heroSlides.length >= 4) break;
+    if (art.isBreaking && !heroSlides.some(s => s.id === art.id)) {
+      heroSlides.push(art);
+    }
+  }
+  // Fill up to 4 slides with latest stories if fewer than 4 are marked breaking
+  for (const art of articles) {
+    if (heroSlides.length >= 4) break;
+    if (!heroSlides.some(s => s.id === art.id)) {
+      heroSlides.push(art);
+    }
+  }
+  heroIndex = 0;
+
+  // 2. Pick up to 4 Bottom Sub-Stories (3 shown on mobile, 4 on desktop)
   const usedIds = [topStory.id];
   const bottomStories = [];
 
@@ -259,7 +448,6 @@ function renderHeroTrio(articles) {
       usedIds.push(b2.id);
     }
   }
-
   for (const art of articles) {
     if (bottomStories.length >= 4) break;
     if (!usedIds.includes(art.id)) {
@@ -268,33 +456,8 @@ function renderHeroTrio(articles) {
     }
   }
 
-  // 2. Render Box 1 (Single News Box on Top - Full Width)
+  // 3. Render Carousel Shell + Bottom Stories Row
   const fallbackImg = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
-  const topHtml = `
-    <article class="trio-top-card">
-      <a href="/article.html?id=${topStory.id}" class="trio-top-img-wrap">
-        <img src="${escapeHtml(topStory.imageUrl || fallbackImg)}" alt="${escapeHtml(topStory.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';">
-      </a>
-      <div class="trio-top-body">
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:0.35rem;">
-          <span class="trio-top-badge">
-            <i class="fa-solid fa-crown"></i> TOP STORY
-          </span>
-          <span class="category-tag">${escapeHtml(formatSegmentName(topStory.category))}</span>
-        </div>
-        <h2 class="trio-top-title">
-          <a href="/article.html?id=${topStory.id}">${escapeHtml(topStory.title)}</a>
-        </h2>
-        <p class="trio-top-excerpt">${escapeHtml(topStory.excerpt || '')}</p>
-        <div class="trio-meta">
-          <span><i class="fa-regular fa-clock"></i> ${formatTimeAgo(topStory.publishedAt)}</span>
-          <span><i class="fa-regular fa-user"></i> ${escapeHtml(topStory.author || 'Reporter')}</span>
-        </div>
-      </div>
-    </article>
-  `;
-
-  // 3. Render Bottom Stories Row (3 columns on mobile, 4 columns on desktop)
   let bottomHtml = '';
   if (bottomStories.length > 0) {
     bottomHtml = `
@@ -319,7 +482,25 @@ function renderHeroTrio(articles) {
     `;
   }
 
-  container.innerHTML = topHtml + bottomHtml;
+  container.innerHTML = `<article id="heroBreakingCard" class="trio-top-card"></article>${bottomHtml}`;
+
+  const card = document.getElementById('heroBreakingCard');
+  if (card) {
+    card.onmouseenter = stopHeroCarousel;
+    card.onmouseleave = startHeroCarousel;
+  }
+
+  const dock = document.getElementById('dockedBreakingBar');
+  if (dock) {
+    dock.onmouseenter = stopHeroCarousel;
+    dock.onmouseleave = startHeroCarousel;
+  }
+
+  renderActiveHeroSlide();
+  renderDockedBreakingBar();
+  startHeroCarousel();
+  attachScrollDockWatcher();
+
   return usedIds;
 }
 

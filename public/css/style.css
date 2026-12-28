@@ -1741,3 +1741,247 @@ html {
   }
 }
 
+
+/* ==========================================================
+   V22: HERO BREAKING CAROUSEL + SCROLL-TO-DOCK MINI BAND
+   ========================================================== */
+#heroBreakingCard.trio-top-card {
+  display: block !important;
+  overflow: hidden;
+}
+
+.hero-slide-stage {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  width: 100%;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.hero-slide-stage.hero-sliding-out {
+  opacity: 0;
+  transform: translateX(-28px);
+}
+
+@keyframes heroSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.hero-slide-in {
+  animation: heroSlideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.hero-breaking-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #B30000;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 0.16rem 0.5rem;
+  border-radius: 4px;
+  text-transform: uppercase;
+}
+
+.hero-breaking-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #FFC400;
+  animation: pulse 1.2s infinite;
+}
+
+.hero-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 0.35rem;
+}
+
+.hero-carousel-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.hero-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.hero-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: none;
+  background: #cbd5e1;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s, width 0.15s;
+}
+
+.hero-dot.active {
+  width: 16px;
+  border-radius: 999px;
+  background: #B30000;
+}
+
+.hero-arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hero-arrow-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.hero-arrow-btn:hover {
+  background: #B30000;
+  color: #ffffff;
+  border-color: #B30000;
+}
+
+/* SCROLL-TO-DOCK MINI BREAKING BAND */
+.docked-breaking-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 999;
+  background: linear-gradient(90deg, #8B0000 0%, #B30000 50%, #8B0000 100%);
+  border-bottom: 2px solid #FFC400;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  padding: 0.42rem 1rem;
+  transform: translateY(-110%);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.docked-breaking-bar.visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.docked-breaking-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.docked-breaking-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1;
+  min-width: 0;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.docked-slide-in {
+  animation: heroSlideInRight 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.docked-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #FFC400;
+  box-shadow: 0 0 8px #FFC400;
+  flex-shrink: 0;
+  animation: pulse 1.2s infinite;
+}
+
+.docked-breaking-text {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--headline-font);
+  font-weight: 700;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.docked-breaking-link:hover .docked-breaking-text {
+  color: #FFD700;
+}
+
+.docked-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.docked-nav-btn, .docked-close-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(0, 0, 0, 0.22);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.docked-nav-btn:hover, .docked-close-btn:hover {
+  background: #FFC400;
+  color: #000000;
+  border-color: #FFC400;
+}
+
+@media (max-width: 640px) {
+  .hero-slide-stage {
+    grid-template-columns: 1fr;
+  }
+  .docked-breaking-bar {
+    padding: 0.38rem 0.65rem;
+  }
+  .docked-breaking-text {
+    font-size: 0.84rem;
+  }
+}
+

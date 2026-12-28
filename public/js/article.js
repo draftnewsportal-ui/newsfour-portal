@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   displayTodayDate();
   loadSettings();
   loadArticle();
+  initDockedBreakingOnArticle();
 });
 
 function displayTodayDate() {
@@ -56,91 +57,102 @@ async function loadSettings() {
 }
 
 let breakingSlideTimer = null;
+let articleBreakingStories = [];
+let articleBreakingIdx = 0;
+let articleDockedDismissed = false;
 
-function renderBreakingTicker(breakingData) {
-  const bar = document.getElementById('breakingBar');
-  const group1 = document.getElementById('breakingGroup1');
-  const group2 = document.getElementById('breakingGroup2');
+function renderBreakingTicker() {
+  // Handled by initDockedBreakingOnArticle()
+}
 
-  if (!breakingData || !breakingData.enabled) {
-    if (bar) bar.classList.add('hidden');
-    return;
-  }
+async function initDockedBreakingOnArticle() {
+  const dock = document.getElementById('dockedBreakingBar');
+  if (!dock) return;
 
-  let items = [];
-  if (Array.isArray(breakingData.items) && breakingData.items.length > 0) {
-    items = breakingData.items;
-  } else if (breakingData.text) {
-    items = [{ text: breakingData.text, link: breakingData.link || '' }];
-  }
+  try {
+    const res = await fetch('/api/articles');
+    const all = await res.json();
+    if (!Array.isArray(all) || all.length === 0) return;
 
-  if (items.length === 0) {
-    if (bar) bar.classList.add('hidden');
-    return;
-  }
-
-  bar.classList.remove('hidden');
-  if (group2) group2.style.display = 'none';
-
-  let currentIndex = 0;
-
-  function startTimer() {
-    if (breakingSlideTimer) clearInterval(breakingSlideTimer);
-    if (items.length > 1) {
-      breakingSlideTimer = setInterval(() => {
-        currentIndex = (currentIndex + 1) % items.length;
-        showSlide(currentIndex);
-      }, 5500);
+    const breaking = all.filter(a => a.isBreaking);
+    const list = [...breaking];
+    for (const a of all) {
+      if (list.length >= 4) break;
+      if (!list.some(x => x.id === a.id)) list.push(a);
     }
-  }
+    articleBreakingStories = list.slice(0, 4);
+    articleBreakingIdx = 0;
 
-  function showSlide(idx) {
-    const item = items[idx];
-    const thumb = item.imageUrl
-      ? `<img src="${escapeHtml(item.imageUrl)}" alt="" class="breaking-slide-thumb">`
-      : '<span class="breaking-live-dot" aria-hidden="true"></span>';
+    function startTimer() {
+      if (breakingSlideTimer) clearInterval(breakingSlideTimer);
+      if (articleBreakingStories.length > 1) {
+        breakingSlideTimer = setInterval(() => {
+          articleBreakingIdx = (articleBreakingIdx + 1) % articleBreakingStories.length;
+          renderDock();
+        }, 6500);
+      }
+    }
 
-    const navHtml = items.length > 1
-      ? `<div class="breaking-controls">
-           <span class="breaking-counter">${idx + 1}/${items.length}</span>
-           <button type="button" class="breaking-nav-btn" data-dir="-1" title="Previous"><i class="fa-solid fa-chevron-left"></i></button>
-           <button type="button" class="breaking-nav-btn" data-dir="1" title="Next"><i class="fa-solid fa-chevron-right"></i></button>
-         </div>`
-      : '';
+    function renderDock() {
+      const story = articleBreakingStories[articleBreakingIdx];
+      const controlsHtml = articleBreakingStories.length > 1
+        ? `<div class="docked-controls">
+             <button type="button" class="docked-nav-btn" data-dir="-1" title="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+             <button type="button" class="docked-nav-btn" data-dir="1" title="Next"><i class="fa-solid fa-chevron-right"></i></button>
+             <button type="button" class="docked-close-btn" title="Hide"><i class="fa-solid fa-xmark"></i></button>
+           </div>`
+        : `<div class="docked-controls">
+             <button type="button" class="docked-close-btn" title="Hide"><i class="fa-solid fa-xmark"></i></button>
+           </div>`;
 
-    if (group1) {
-      group1.innerHTML = `
-        <div class="breaking-box-shell">
-          <a href="${item.link ? escapeHtml(item.link) : '#'}" class="breaking-slide-box">
-            ${thumb}
-            <span class="breaking-slide-text">${escapeHtml(item.text)}</span>
+      dock.innerHTML = `
+        <div class="docked-breaking-inner">
+          <a href="/article.html?id=${story.id}" class="docked-breaking-link docked-slide-in">
+            <span class="docked-pulse-dot" aria-hidden="true"></span>
+            <span class="docked-breaking-text">${escapeHtml(story.title)}</span>
           </a>
-          ${navHtml}
+          ${controlsHtml}
         </div>
       `;
 
-      const btns = group1.querySelectorAll('.breaking-nav-btn');
-      btns.forEach(btn => {
+      dock.querySelectorAll('.docked-nav-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
           e.preventDefault();
           const dir = Number(btn.getAttribute('data-dir'));
-          currentIndex = (currentIndex + dir + items.length) % items.length;
-          showSlide(currentIndex);
+          articleBreakingIdx = (articleBreakingIdx + dir + articleBreakingStories.length) % articleBreakingStories.length;
+          renderDock();
           startTimer();
         });
       });
+
+      const closeBtn = dock.querySelector('.docked-close-btn');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+          articleDockedDismissed = true;
+          dock.classList.remove('visible');
+        });
+      }
     }
-  }
 
-  showSlide(0);
-  startTimer();
-
-  bar.onmouseenter = () => {
-    if (breakingSlideTimer) clearInterval(breakingSlideTimer);
-  };
-  bar.onmouseleave = () => {
+    renderDock();
     startTimer();
-  };
+
+    dock.onmouseenter = () => {
+      if (breakingSlideTimer) clearInterval(breakingSlideTimer);
+    };
+    dock.onmouseleave = startTimer;
+
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 90) {
+        if (!articleDockedDismissed) dock.classList.add('visible');
+      } else {
+        articleDockedDismissed = false;
+        dock.classList.remove('visible');
+      }
+    }, { passive: true });
+  } catch (err) {
+    console.error('Docked breaking bar load error:', err);
+  }
 }
 
 // English Segment Names Formatter
