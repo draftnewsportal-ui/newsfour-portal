@@ -84,24 +84,29 @@ async function initDockedBreakingOnArticle() {
 
     function startTimer() {
       if (breakingSlideTimer) clearInterval(breakingSlideTimer);
+      dock.classList.remove('carousel-paused');
       if (articleBreakingStories.length > 1) {
         breakingSlideTimer = setInterval(() => {
           articleBreakingIdx = (articleBreakingIdx + 1) % articleBreakingStories.length;
           renderDock();
-        }, 4200);
+        }, 3000);
       }
     }
 
     function renderDock() {
       const story = articleBreakingStories[articleBreakingIdx];
       const fallbackImg = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
+      const progressBar = articleBreakingStories.length > 1
+        ? `<div class="docked-progress-track"><div class="docked-progress-fill"></div></div>`
+        : '';
 
       dock.innerHTML = `
         <div class="docked-breaking-inner">
           <a href="/article.html?id=${story.id}" class="docked-mini-box docked-slide-in">
             <img src="${escapeHtml(story.imageUrl || fallbackImg)}" alt="" class="docked-mini-thumb" onerror="this.onerror=null;this.src='${fallbackImg}';">
-            <span class="docked-pulse-dot" aria-hidden="true"></span>
+            <span class="radar-dot" aria-hidden="true"></span>
             <span class="docked-breaking-text">${escapeHtml(story.title)}</span>
+            ${progressBar}
           </a>
         </div>
       `;
@@ -114,6 +119,7 @@ async function initDockedBreakingOnArticle() {
 
     dock.onmouseenter = () => {
       if (breakingSlideTimer) clearInterval(breakingSlideTimer);
+      dock.classList.add('carousel-paused');
     };
     dock.onmouseleave = startTimer;
   } catch (err) {

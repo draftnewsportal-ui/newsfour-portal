@@ -232,14 +232,26 @@ function stopHeroCarousel() {
     clearInterval(heroCarouselTimer);
     heroCarouselTimer = null;
   }
+  const card = document.getElementById('heroBreakingCard');
+  const dock = document.getElementById('dockedBreakingBar');
+  if (card) card.classList.add('carousel-paused');
+  if (dock) dock.classList.add('carousel-paused');
 }
 
 function startHeroCarousel() {
-  stopHeroCarousel();
+  if (heroCarouselTimer) {
+    clearInterval(heroCarouselTimer);
+    heroCarouselTimer = null;
+  }
+  const card = document.getElementById('heroBreakingCard');
+  const dock = document.getElementById('dockedBreakingBar');
+  if (card) card.classList.remove('carousel-paused');
+  if (dock) dock.classList.remove('carousel-paused');
+
   if (heroSlides.length > 1) {
     heroCarouselTimer = setInterval(() => {
       advanceHeroSlide(1);
-    }, 4200);
+    }, 3000);
   }
 }
 
@@ -255,7 +267,7 @@ function advanceHeroSlide(dirOrIdx, isExact = false) {
       : (heroIndex + dirOrIdx + heroSlides.length) % heroSlides.length;
     renderActiveHeroSlide();
     renderDockedBreakingBar();
-  }, 180);
+  }, 160);
 }
 
 function renderActiveHeroSlide() {
@@ -277,6 +289,10 @@ function renderActiveHeroSlide() {
        </div>`
     : '';
 
+  const progressBar = heroSlides.length > 1
+    ? `<div class="hero-progress-track"><div class="hero-progress-fill"></div></div>`
+    : '';
+
   card.innerHTML = `
     <div id="heroSlideStage" class="hero-slide-stage hero-slide-in">
       <a href="/article.html?id=${story.id}" class="trio-top-img-wrap">
@@ -285,7 +301,7 @@ function renderActiveHeroSlide() {
       <div class="trio-top-body">
         <div class="hero-label-row">
           <span class="hero-breaking-label">
-            <span class="hero-breaking-dot"></span> BREAKING NEWS
+            <span class="radar-dot"></span> BREAKING
           </span>
           <span class="category-tag">${escapeHtml(formatSegmentName(story.category))}</span>
         </div>
@@ -302,6 +318,7 @@ function renderActiveHeroSlide() {
         </div>
       </div>
     </div>
+    ${progressBar}
   `;
 
   card.querySelectorAll('.hero-dot').forEach(dot => {
@@ -331,13 +348,17 @@ function renderDockedBreakingBar() {
 
   const story = heroSlides[heroIndex];
   const fallbackImg = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
+  const progressBar = heroSlides.length > 1
+    ? `<div class="docked-progress-track"><div class="docked-progress-fill"></div></div>`
+    : '';
 
   dock.innerHTML = `
     <div class="docked-breaking-inner">
       <a href="/article.html?id=${story.id}" class="docked-mini-box docked-slide-in">
         <img src="${escapeHtml(story.imageUrl || fallbackImg)}" alt="" class="docked-mini-thumb" onerror="this.onerror=null;this.src='${fallbackImg}';">
-        <span class="docked-pulse-dot" aria-hidden="true"></span>
+        <span class="radar-dot" aria-hidden="true"></span>
         <span class="docked-breaking-text">${escapeHtml(story.title)}</span>
+        ${progressBar}
       </a>
     </div>
   `;
@@ -353,7 +374,6 @@ function attachScrollDockWatcher() {
     if (!dock || !card || heroSlides.length === 0) return;
 
     const rect = card.getBoundingClientRect();
-    // Hide mini breaking box ONLY when main breaking box is visible at home page top
     if (rect.bottom < 12) {
       dock.classList.add('visible');
     } else {

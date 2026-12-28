@@ -2103,3 +2103,172 @@ body.has-always-docked-bar {
   }
 }
 
+
+/* ==========================================================
+   V24: MINIMALISTIC URGENCY + CONSTANT MOBILE SIZE + 3s PROGRESS
+   ========================================================== */
+/* Pulsing Radar Dot */
+@keyframes radarRipple {
+  0% { transform: scale(1); opacity: 0.75; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+.radar-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #dc2626;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.radar-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: #dc2626;
+  animation: radarRipple 1.3s ease-out infinite;
+}
+
+/* Minimalistic Urgent Main Breaking Card */
+#heroBreakingCard.trio-top-card {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  border: 1.5px solid #dc2626 !important;
+  border-top: 1.5px solid #dc2626 !important;
+  background: #ffffff !important;
+  animation: none !important;
+  box-shadow: 0 4px 18px rgba(220, 38, 38, 0.1) !important;
+}
+
+#heroBreakingCard.trio-top-card::after {
+  display: none !important;
+}
+
+.hero-breaking-label {
+  background: #fef2f2 !important;
+  color: #dc2626 !important;
+  border: 1px solid #fecaca !important;
+  padding: 0.18rem 0.55rem !important;
+  font-size: 0.68rem !important;
+  gap: 7px !important;
+}
+
+/* 3-Second Live Countdown Progress Line */
+@keyframes breakingProgress {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+
+.hero-progress-track, .docked-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: rgba(220, 38, 38, 0.12);
+  overflow: hidden;
+  z-index: 6;
+}
+
+.hero-progress-fill, .docked-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #B30000 0%, #ef4444 100%);
+  animation: breakingProgress 3s linear forwards;
+}
+
+.carousel-paused .hero-progress-fill,
+.carousel-paused .docked-progress-fill {
+  animation-play-state: paused !important;
+}
+
+/* Minimalistic Mini Breaking Box */
+.docked-breaking-bar {
+  background: rgba(255, 255, 255, 0.96) !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e2e8f0 !important;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08) !important;
+  padding: 0.42rem 1rem !important;
+}
+
+.docked-mini-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  background: #fffafa !important;
+  border: 1.5px solid #dc2626 !important;
+  border-radius: 8px !important;
+  padding: 0.38rem 0.8rem !important;
+  color: #0f172a !important;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.08) !important;
+}
+
+.docked-mini-box::after {
+  display: none !important;
+}
+
+.docked-mini-box:hover .docked-breaking-text {
+  color: #B30000 !important;
+}
+
+.docked-mini-thumb {
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid #fca5a5 !important;
+}
+
+.docked-breaking-text {
+  color: #0f172a !important;
+  font-size: 0.94rem !important;
+  font-weight: 700 !important;
+}
+
+/* CONSTANT SIZE ON MOBILE (No jumping width or height between headlines) */
+@media (max-width: 640px) {
+  #heroBreakingCard.trio-top-card {
+    width: 100% !important;
+  }
+  #heroBreakingCard .trio-top-body {
+    width: 100% !important;
+    min-height: 92px !important;
+    padding: 0.55rem 0.7rem 0.65rem !important;
+  }
+  #heroBreakingCard .trio-top-title {
+    font-size: 1.08rem !important;
+    line-height: 1.35 !important;
+    height: calc(1.35em * 2) !important;
+    min-height: calc(1.35em * 2) !important;
+    max-height: calc(1.35em * 2) !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+  }
+  .docked-breaking-bar {
+    padding: 0.35rem 0.6rem !important;
+  }
+  .docked-mini-box {
+    width: 100% !important;
+    height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
+    padding: 0.3rem 0.6rem !important;
+  }
+  .docked-breaking-text {
+    font-size: 0.84rem !important;
+    line-height: 1.3 !important;
+    height: calc(1.3em * 2) !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+  }
+}
+
