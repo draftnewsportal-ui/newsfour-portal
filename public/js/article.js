@@ -69,17 +69,51 @@ async function initDockedBreakingOnArticle() {
   if (!dock) return;
 
   try {
-    const res = await fetch('/api/articles');
-    const all = await res.json();
+    const [settingsRes, articlesRes] = await Promise.all([
+      fetch('/api/settings'),
+      fetch('/api/articles')
+    ]);
+    const settings = await settingsRes.json();
+    const all = await articlesRes.json();
     if (!Array.isArray(all) || all.length === 0) return;
 
-    const breaking = all.filter(a => a.isBreaking);
-    const list = [...breaking];
-    for (const a of all) {
-      if (list.length >= 4) break;
-      if (!list.some(x => x.id === a.id)) list.push(a);
+    const bn = settings?.breakingNews;
+    if (bn && bn.enabled === false) {
+      dock.classList.remove('visible');
+      return;
     }
-    articleBreakingStories = list.slice(0, 4);
+
+    let slides = [];
+    if (bn && Array.isArray(bn.items) && bn.items.length > 0) {
+      slides = bn.items.slice(0, 6).map(item => {
+        let matched = null;
+        if (item.link && item.link.includes('id=')) {
+          const m = item.link.match(/id=([^&]+)/);
+          if (m) matched = all.find(a => a.id === m[1]);
+        }
+        return {
+          href: item.link || (matched ? `/article.html?id=${matched.id}` : '#'),
+          title: item.text || (matched ? matched.title : ''),
+          imageUrl: item.imageUrl || (matched ? matched.imageUrl : '')
+        };
+      }).filter(s => s.title);
+    }
+
+    if (slides.length === 0) {
+      const breaking = all.filter(a => a.isBreaking);
+      const list = [...breaking];
+      for (const a of all) {
+        if (list.length >= 4) break;
+        if (!list.some(x => x.id === a.id)) list.push(a);
+      }
+      slides = list.slice(0, 4).map(a => ({
+        href: `/article.html?id=${a.id}`,
+        title: a.title,
+        imageUrl: a.imageUrl
+      }));
+    }
+
+    articleBreakingStories = slides;
     articleBreakingIdx = 0;
 
     function startTimer() {
@@ -102,7 +136,7 @@ async function initDockedBreakingOnArticle() {
 
       dock.innerHTML = `
         <div class="docked-breaking-inner">
-          <a href="/article.html?id=${story.id}" class="docked-mini-box docked-slide-in">
+          <a href="${escapeHtml(story.href)}" class="docked-mini-box docked-slide-in">
             <img src="${escapeHtml(story.imageUrl || fallbackImg)}" alt="" class="docked-mini-thumb" onerror="this.onerror=null;this.src='${fallbackImg}';">
             <span class="radar-dot" aria-hidden="true"></span>
             <span class="docked-breaking-text">${escapeHtml(story.title)}</span>

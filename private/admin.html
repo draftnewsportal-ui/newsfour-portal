@@ -319,117 +319,123 @@
       </div>
     </div>
 
-    <!-- CARD 1: 🚨 INSTANT BREAKING NEWS CONTROLLER -->
-    <section class="admin-card">
-      <div class="admin-card-title">
-        <i class="fa-solid fa-bolt" style="color:#dc2626;"></i>
+    <!-- CARD 1: 🚨 BREAKING BOX & MINI BAND CONTROLLER -->
+    <section class="admin-card" style="border: 2px solid #dc2626;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:0.75rem;">
         <div class="admin-card-title" style="margin-bottom:0;">
           <i class="fa-solid fa-bolt" style="color:#dc2626;"></i>
-          <span>Breaking News Multi-Ticker Controller</span>
+          <span>Breaking Box &amp; Mini Band Controller</span>
         </div>
         <label class="checkbox-badge" style="padding:0.4rem 0.85rem; margin:0;">
           <input type="checkbox" id="alertEnabledCheckbox" checked onchange="saveBreakingAlert()">
-          <span style="font-weight:700; font-size:0.88rem;">Ticker Status: <span id="tickerStatusLabel" style="color:#dc2626;">LIVE</span></span>
+          <span style="font-weight:700; font-size:0.88rem;">Breaking Rotation: <span id="tickerStatusLabel" style="color:#dc2626;">LIVE</span></span>
         </label>
       </div>
       <p class="admin-card-desc">
-        Add multiple breaking news headlines to scroll across the top bar. Readers can click each headline to read the full story.
+        Manage the <strong>3–4 Breaking Stories</strong> that rotate every 3 seconds in your Top Breaking Box and dock into the Mini Breaking Box as readers scroll.
       </p>
 
       <!-- Active Breaking Items List -->
       <div style="margin-bottom:1.5rem;">
-        <label class="form-label">Active Breaking News Items (Continuous Scrolling Strip)</label>
+        <label class="form-label">Active Breaking Box Stories (Order of Rotation)</label>
         <div id="breakingItemsContainer" style="display:flex; flex-direction:column; gap:8px;">
           <!-- Items injected dynamically -->
         </div>
       </div>
 
-      <!-- Add New Breaking Alert Form -->
+      <!-- Add New Breaking Story Form -->
       <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:1.25rem;">
         <div style="font-weight:800; font-size:0.95rem; color:#991b1b; margin-bottom:0.75rem; display:flex; align-items:center; gap:6px;">
-          <i class="fa-solid fa-plus-circle"></i> Add New Headline to Breaking Strip
+          <i class="fa-solid fa-plus-circle"></i> Add Story to Breaking Box
         </div>
-        <div style="display:grid; grid-template-columns: 2fr 1fr auto; gap:10px; align-items:flex-end;">
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin-bottom:10px;">
           <div>
-            <label class="form-label" style="font-size:0.8rem; color:#991b1b;">Headline Text</label>
-            <input type="text" id="newBreakingTextInput" class="form-input" placeholder="Type breaking headline (e.g. കൊച്ചിയിൽ പുതിയ മെട്രോ പാത...)">
-          </div>
-          <div>
-            <label class="form-label" style="font-size:0.8rem; color:#991b1b;">Link To Story (Optional)</label>
+            <label class="form-label" style="font-size:0.8rem; color:#991b1b;">1. Pick Published Story (Auto-fills Headline &amp; Image)</label>
             <select id="newBreakingStorySelect" class="form-select">
-              <option value="">-- Choose Story To Link --</option>
-              <!-- Populated dynamically with published articles -->
+              <option value="">-- Choose Published Story (Optional) --</option>
             </select>
           </div>
           <div>
-            <label class="form-label" style="font-size:0.8rem; color:#991b1b;">Image (Optional)</label>
+            <label class="form-label" style="font-size:0.8rem; color:#991b1b;">2. Breaking Headline Text <span style="color:#dc2626;">*</span></label>
+            <input type="text" id="newBreakingTextInput" class="form-input" placeholder="Type breaking headline (e.g. കൊച്ചിയിൽ പുതിയ മെട്രോ പാത...)">
+          </div>
+        </div>
+        <div style="display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;">
+          <div style="flex:1; min-width:240px;">
+            <label class="form-label" style="font-size:0.8rem; color:#991b1b;">3. Story Image (Auto-filled from story, or paste/upload)</label>
             <div style="display:flex; gap:6px; align-items:center;">
               <input type="text" id="newBreakingImageInput" class="form-input" placeholder="Paste image link or upload..." style="flex:1;">
-              <label style="background:#e5e7eb; padding:0.6rem 0.75rem; border-radius:6px; font-weight:700; font-size:0.78rem; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;">
+              <label style="background:#ffffff; border:1px solid #fca5a5; padding:0.65rem 0.85rem; border-radius:8px; font-weight:700; font-size:0.8rem; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; color:#991b1b;">
                 <i class="fa-solid fa-upload"></i> Upload
                 <input type="file" id="breakingImageFileInput" accept="image/*" style="display:none;" onchange="handleBreakingFileUpload(event)">
               </label>
             </div>
           </div>
-          <button type="button" class="btn-alert-save" onclick="addBreakingItem()" style="height:44px; display:inline-flex; align-items:center; gap:6px;">
-            <i class="fa-solid fa-plus"></i> Add
+          <button type="button" class="btn-alert-save" onclick="addBreakingItem()" style="height:44px; display:inline-flex; align-items:center; gap:6px; padding:0 1.4rem;">
+            <i class="fa-solid fa-plus"></i> Add to Breaking Box
           </button>
         </div>
       </div>
     </section>
 
-    <!-- CARD 2: 📌 CHOOSE FRONT PAGE TOP 3 STORIES (1 TOP + 2 BOTTOM) -->
-    <section class="admin-card" style="border: 2px solid #B30000;">
+    <!-- CARD 2: 📌 FRONT PAGE FIRST LOOK (1 TOP + 4 BOTTOM BOXES) -->
+    <section class="admin-card" style="border: 2px solid #0f172a;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:0.5rem;">
         <div class="admin-card-title" style="margin-bottom:0;">
           <i class="fa-solid fa-layer-group" style="color:#B30000;"></i>
-          <span>Front Page Top 3 Stories (1 Top, 2 Bottom)</span>
+          <span>Front Page First Look (1 Top + 4 Bottom Stories)</span>
         </div>
         <span style="background:#fef2f2; color:#B30000; font-weight:800; font-size:0.75rem; padding:3px 8px; border-radius:4px; border:1px solid #fecaca;">
-          <i class="fa-solid fa-mobile-screen"></i> Mobile & Desktop First View
+          <i class="fa-solid fa-mobile-screen"></i> 3 Bottom Mobile • 4 Bottom Desktop
         </span>
       </div>
       <p class="admin-card-desc">
-        Select which 3 published stories appear at the very top of your portal: <strong>1 wide main story on top</strong>, and <strong>2 stories side-by-side underneath</strong>.
+        Choose the fallback <strong>Top Lead Story</strong> (used when Breaking Rotation is OFF) and the <strong>4 Bottom Boxes</strong> shown underneath on Desktop (first 3 shown on Mobile).
       </p>
 
-      <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:1.25rem; margin-bottom:1.25rem;">
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:1.25rem; margin-bottom:1.25rem;">
         <!-- Top Story Selector -->
         <div class="form-group">
           <label class="form-label" style="color:#8B0000; font-size:0.92rem; font-weight:800;">
-            <i class="fa-solid fa-crown" style="color:#FFC400; margin-right:4px;"></i> 1. Top Main Story (Wide Box on Top)
+            <i class="fa-solid fa-crown" style="color:#FFC400; margin-right:4px;"></i> Top Lead Story (Default Box when Breaking Rotation is OFF)
           </label>
           <select id="selectFeaturedTop" class="form-select" onchange="updateFeaturedPreview()" style="font-weight:700; border-color:#B30000;">
             <option value="">-- Choose Top Story --</option>
           </select>
         </div>
 
-        <!-- Bottom Two Stories Selectors -->
+        <!-- Bottom Four Stories Selectors -->
         <div class="form-grid-2">
           <div class="form-group" style="margin-bottom:0.5rem;">
-            <label class="form-label" style="color:#8B0000; font-size:0.88rem; font-weight:700;">
-              <i class="fa-solid fa-table-columns" style="color:#B30000; margin-right:4px;"></i> 2. Bottom-Left Story (Box 2)
-            </label>
-            <select id="selectFeaturedBottomLeft" class="form-select" onchange="updateFeaturedPreview()">
-              <option value="">-- Choose Bottom Left Story --</option>
+            <label class="form-label" style="color:#0f172a; font-size:0.85rem; font-weight:700;">Bottom Box 1 (Mobile + Desktop)</label>
+            <select id="selectFeaturedBottom1" class="form-select" onchange="updateFeaturedPreview()">
+              <option value="">-- Choose Bottom Box 1 --</option>
             </select>
           </div>
-
           <div class="form-group" style="margin-bottom:0.5rem;">
-            <label class="form-label" style="color:#8B0000; font-size:0.88rem; font-weight:700;">
-              <i class="fa-solid fa-table-columns" style="color:#B30000; margin-right:4px;"></i> 3. Bottom-Right Story (Box 3)
-            </label>
-            <select id="selectFeaturedBottomRight" class="form-select" onchange="updateFeaturedPreview()">
-              <option value="">-- Choose Bottom Right Story --</option>
+            <label class="form-label" style="color:#0f172a; font-size:0.85rem; font-weight:700;">Bottom Box 2 (Mobile + Desktop)</label>
+            <select id="selectFeaturedBottom2" class="form-select" onchange="updateFeaturedPreview()">
+              <option value="">-- Choose Bottom Box 2 --</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0.5rem;">
+            <label class="form-label" style="color:#0f172a; font-size:0.85rem; font-weight:700;">Bottom Box 3 (Mobile + Desktop)</label>
+            <select id="selectFeaturedBottom3" class="form-select" onchange="updateFeaturedPreview()">
+              <option value="">-- Choose Bottom Box 3 --</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0.5rem;">
+            <label class="form-label" style="color:#0f172a; font-size:0.85rem; font-weight:700;">Bottom Box 4 (Desktop Only)</label>
+            <select id="selectFeaturedBottom4" class="form-select" onchange="updateFeaturedPreview()">
+              <option value="">-- Choose Bottom Box 4 --</option>
             </select>
           </div>
         </div>
 
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; flex-wrap:wrap; gap:10px; border-top:1px dashed #fca5a5; padding-top:0.85rem;">
-          <span id="featuredSaveStatus" style="font-size:0.85rem; color:#6b7280;">Click below to save these 3 stories to the front page.</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; flex-wrap:wrap; gap:10px; border-top:1px dashed #cbd5e1; padding-top:0.85rem;">
+          <span id="featuredSaveStatus" style="font-size:0.85rem; color:#6b7280;">Click below to save your front page boxes.</span>
           <button type="button" class="btn-publish" onclick="saveFeaturedTopStories()" style="background:#B30000; padding:0.65rem 1.6rem; font-size:0.95rem; border:1px solid #FFC400;">
-            <i class="fa-solid fa-floppy-disk"></i> SAVE TOP 3 STORIES
+            <i class="fa-solid fa-floppy-disk"></i> SAVE FRONT PAGE LAYOUT
           </button>
         </div>
       </div>
@@ -440,16 +446,14 @@
           <i class="fa-solid fa-eye" style="color:#6b7280;"></i> Live Layout Preview:
         </div>
         <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:0.85rem;">
-          <div id="previewTopBox" style="background:#ffffff; border:1.5px solid #B30000; border-radius:6px; padding:0.65rem 0.85rem; margin-bottom:8px; font-weight:700; color:#111827; box-shadow:0 1px 3px rgba(0,0,0,0.05);">
-            1. Top Main Story: Loading...
+          <div id="previewTopBox" style="background:#ffffff; border:1.5px solid #dc2626; border-radius:6px; padding:0.65rem 0.85rem; margin-bottom:8px; font-weight:700; color:#111827;">
+            Top Story: Loading...
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <div id="previewBottomLeftBox" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:0.5rem 0.75rem; font-size:0.85rem; font-weight:600; color:#374151;">
-              2. Bottom Left Story: Loading...
-            </div>
-            <div id="previewBottomRightBox" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:0.5rem 0.75rem; font-size:0.85rem; font-weight:600; color:#374151;">
-              3. Bottom Right Story: Loading...
-            </div>
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:8px;">
+            <div id="previewBottom1Box" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:0.5rem 0.65rem; font-size:0.8rem; font-weight:600; color:#374151;">Box 1</div>
+            <div id="previewBottom2Box" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:0.5rem 0.65rem; font-size:0.8rem; font-weight:600; color:#374151;">Box 2</div>
+            <div id="previewBottom3Box" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:0.5rem 0.65rem; font-size:0.8rem; font-weight:600; color:#374151;">Box 3</div>
+            <div id="previewBottom4Box" style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:0.5rem 0.65rem; font-size:0.8rem; font-weight:600; color:#374151;">Box 4</div>
           </div>
         </div>
       </div>
@@ -692,6 +696,6 @@ You can use the buttons above to add quotes or subheadings." required></textarea
     </div>
   </div>
 
-  <script src="/js/admin.js"></script>
+  <script src="/js/admin.js?v=25"></script>
 </body>
 </html>

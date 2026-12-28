@@ -276,6 +276,7 @@ function renderActiveHeroSlide() {
 
   const story = heroSlides[heroIndex];
   const fallbackImg = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
+  const storyHref = story.href || (story.id ? `/article.html?id=${story.id}` : '#');
 
   const dotsHtml = heroSlides.length > 1
     ? `<div class="hero-carousel-controls">
@@ -293,26 +294,29 @@ function renderActiveHeroSlide() {
     ? `<div class="hero-progress-track"><div class="hero-progress-fill"></div></div>`
     : '';
 
+  const isBreakingActive = story.isBreakingSlide !== false;
+  const labelHtml = isBreakingActive
+    ? `<span class="hero-breaking-label"><span class="radar-dot"></span> BREAKING</span>`
+    : '';
+
   card.innerHTML = `
     <div id="heroSlideStage" class="hero-slide-stage hero-slide-in">
-      <a href="/article.html?id=${story.id}" class="trio-top-img-wrap">
+      <a href="${escapeHtml(storyHref)}" class="trio-top-img-wrap">
         <img src="${escapeHtml(story.imageUrl || fallbackImg)}" alt="${escapeHtml(story.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';">
       </a>
       <div class="trio-top-body">
         <div class="hero-label-row">
-          <span class="hero-breaking-label">
-            <span class="radar-dot"></span> BREAKING
-          </span>
-          <span class="category-tag">${escapeHtml(formatSegmentName(story.category))}</span>
+          ${labelHtml}
+          <span class="category-tag">${escapeHtml(formatSegmentName(story.category || 'BREAKING'))}</span>
         </div>
         <h2 class="trio-top-title">
-          <a href="/article.html?id=${story.id}">${escapeHtml(story.title)}</a>
+          <a href="${escapeHtml(storyHref)}">${escapeHtml(story.title)}</a>
         </h2>
         <p class="trio-top-excerpt">${escapeHtml(story.excerpt || '')}</p>
         <div class="hero-footer-row">
           <div class="trio-meta">
             <span><i class="fa-regular fa-clock"></i> ${formatTimeAgo(story.publishedAt)}</span>
-            <span><i class="fa-regular fa-user"></i> ${escapeHtml(story.author || 'Reporter')}</span>
+            <span><i class="fa-regular fa-user"></i> ${escapeHtml(story.author || 'News Desk')}</span>
           </div>
           ${dotsHtml}
         </div>
@@ -346,15 +350,23 @@ function renderDockedBreakingBar() {
   const dock = document.getElementById('dockedBreakingBar');
   if (!dock || heroSlides.length === 0) return;
 
+  const bnEnabled = portalSettings?.breakingNews?.enabled !== false;
+  if (!bnEnabled && heroSlides.length <= 1) {
+    dock.classList.remove('visible');
+    dock.innerHTML = '';
+    return;
+  }
+
   const story = heroSlides[heroIndex];
   const fallbackImg = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
+  const storyHref = story.href || (story.id ? `/article.html?id=${story.id}` : '#');
   const progressBar = heroSlides.length > 1
     ? `<div class="docked-progress-track"><div class="docked-progress-fill"></div></div>`
     : '';
 
   dock.innerHTML = `
     <div class="docked-breaking-inner">
-      <a href="/article.html?id=${story.id}" class="docked-mini-box docked-slide-in">
+      <a href="${escapeHtml(storyHref)}" class="docked-mini-box docked-slide-in">
         <img src="${escapeHtml(story.imageUrl || fallbackImg)}" alt="" class="docked-mini-thumb" onerror="this.onerror=null;this.src='${fallbackImg}';">
         <span class="radar-dot" aria-hidden="true"></span>
         <span class="docked-breaking-text">${escapeHtml(story.title)}</span>
@@ -373,6 +385,12 @@ function attachScrollDockWatcher() {
     const card = document.getElementById('heroBreakingCard');
     if (!dock || !card || heroSlides.length === 0) return;
 
+    const bnEnabled = portalSettings?.breakingNews?.enabled !== false;
+    if (!bnEnabled && heroSlides.length <= 1) {
+      dock.classList.remove('visible');
+      return;
+    }
+
     const rect = card.getBoundingClientRect();
     if (rect.bottom < 12) {
       dock.classList.add('visible');
@@ -383,6 +401,32 @@ function attachScrollDockWatcher() {
 
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+}
+
+function buildBreakingSlidesFromSettings(articles) {
+  const bn = portalSettings?.breakingNews;
+  if (!bn || bn.enabled === false) return [];
+  const items = Array.isArray(bn.items) ? bn.items : [];
+  if (items.length === 0) return [];
+
+  return items.slice(0, 6).map(item => {
+    let matchedArticle = null;
+    if (item.link && item.link.includes('id=')) {
+      const m = item.link.match(/id=([^&]+)/);
+      if (m) matchedArticle = allArticles.find(a => a.id === m[1]) || articles.find(a => a.id === m[1]);
+    }
+    return {
+      id: matchedArticle ? matchedArticle.id : item.id,
+      href: item.link || (matchedArticle ? `/article.html?id=${matchedArticle.id}` : '#'),
+      title: item.text || (matchedArticle ? matchedArticle.title : ''),
+      imageUrl: item.imageUrl || (matchedArticle ? matchedArticle.imageUrl : ''),
+      excerpt: matchedArticle ? matchedArticle.excerpt : '',
+      category: matchedArticle ? matchedArticle.category : 'BREAKING',
+      author: matchedArticle ? matchedArticle.author : 'NEWSFOUR Desk',
+      publishedAt: matchedArticle ? matchedArticle.publishedAt : (bn.updatedAt || new Date().toISOString()),
+      isBreakingSlide: true
+    };
+  }).filter(s => s.title);
 }
 
 function renderHeroTrio(articles) {
@@ -396,7 +440,7 @@ function renderHeroTrio(articles) {
   }
   container.style.display = 'flex';
 
-  // 1. Identify Primary Lead Story + Build 3-4 Story Breaking Carousel
+  // 1. Identify Primary Lead Story + Build Breaking Box Carousel from CMS Settings
   const feat = portalSettings?.featuredStories || {};
   let topStory = null;
   if (feat.topId) {
@@ -406,41 +450,50 @@ function renderHeroTrio(articles) {
     topStory = articles.find(a => a.isLead) || articles[0];
   }
 
-  heroSlides = [topStory];
-  // Prioritize stories marked isBreaking first
-  for (const art of articles) {
-    if (heroSlides.length >= 4) break;
-    if (art.isBreaking && !heroSlides.some(s => s.id === art.id)) {
-      heroSlides.push(art);
+  const bnEnabled = portalSettings?.breakingNews?.enabled !== false;
+  const cmsSlides = currentCategory === 'All' ? buildBreakingSlidesFromSettings(articles) : [];
+
+  if (cmsSlides.length > 0) {
+    heroSlides = cmsSlides;
+  } else if (bnEnabled) {
+    heroSlides = [{ ...topStory, isBreakingSlide: true }];
+    for (const art of articles) {
+      if (heroSlides.length >= 4) break;
+      if (art.isBreaking && !heroSlides.some(s => s.id === art.id)) {
+        heroSlides.push({ ...art, isBreakingSlide: true });
+      }
     }
-  }
-  // Fill up to 4 slides with latest stories if fewer than 4 are marked breaking
-  for (const art of articles) {
-    if (heroSlides.length >= 4) break;
-    if (!heroSlides.some(s => s.id === art.id)) {
-      heroSlides.push(art);
+    for (const art of articles) {
+      if (heroSlides.length >= 4) break;
+      if (!heroSlides.some(s => s.id === art.id)) {
+        heroSlides.push({ ...art, isBreakingSlide: true });
+      }
     }
+  } else {
+    heroSlides = [{ ...topStory, isBreakingSlide: false }];
   }
   heroIndex = 0;
 
-  // 2. Pick up to 4 Bottom Sub-Stories (3 shown on mobile, 4 on desktop)
+  // 2. Pick up to 4 Bottom Sub-Stories from CMS (3 shown on mobile, 4 on desktop)
   const usedIds = [topStory.id];
   const bottomStories = [];
 
-  if (feat.bottomLeftId) {
-    const b1 = articles.find(a => a.id === feat.bottomLeftId && !usedIds.includes(a.id));
-    if (b1) {
-      bottomStories.push(b1);
-      usedIds.push(b1.id);
+  const savedBottomIds = [
+    feat.bottom1Id || feat.bottomLeftId,
+    feat.bottom2Id || feat.bottomRightId,
+    feat.bottom3Id,
+    feat.bottom4Id
+  ].filter(Boolean);
+
+  for (const id of savedBottomIds) {
+    if (bottomStories.length >= 4) break;
+    const found = articles.find(a => a.id === id && !usedIds.includes(a.id));
+    if (found) {
+      bottomStories.push(found);
+      usedIds.push(found.id);
     }
   }
-  if (feat.bottomRightId) {
-    const b2 = articles.find(a => a.id === feat.bottomRightId && !usedIds.includes(a.id));
-    if (b2) {
-      bottomStories.push(b2);
-      usedIds.push(b2.id);
-    }
-  }
+
   for (const art of articles) {
     if (bottomStories.length >= 4) break;
     if (!usedIds.includes(art.id)) {

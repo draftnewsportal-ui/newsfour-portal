@@ -92,30 +92,48 @@ function renderBreakingItemsList() {
   if (currentBreakingItems.length === 0) {
     container.innerHTML = `
       <div style="background:#f9fafb; border:1px dashed #d1d5db; border-radius:6px; padding:1rem; text-align:center; color:#6b7280; font-size:0.88rem;">
-        No breaking news headlines added yet. Use the form below to add headlines to the scrolling strip.
+        No breaking box stories added yet. Pick a story or type a headline below to add to your 3-second Breaking Box.
       </div>
     `;
     return;
   }
 
   container.innerHTML = currentBreakingItems.map((item, idx) => `
-    <div style="display:flex; justify-content:space-between; align-items:center; background:#ffffff; border:1.5px solid #e5e7eb; border-radius:8px; padding:0.75rem 1rem; gap:12px; box-shadow:0 1px 3px rgba(0,0,0,0.03);">
-      <div style="display:flex; align-items:center; gap:10px; flex:1;">
-        <span style="background:#dc2626; color:#fff; font-weight:800; font-size:0.72rem; padding:0.15rem 0.45rem; border-radius:4px;">#${idx + 1}</span>
-        <div style="flex:1;">
-          <div style="font-weight:700; color:#0f172a; font-size:0.95rem;">${escapeHtml(item.text)}</div>
+    <div style="display:flex; justify-content:space-between; align-items:center; background:#ffffff; border:1.5px solid #e5e7eb; border-radius:8px; padding:0.65rem 0.9rem; gap:12px; box-shadow:0 1px 3px rgba(0,0,0,0.03); flex-wrap:wrap;">
+      <div style="display:flex; align-items:center; gap:10px; flex:1; min-width:220px;">
+        <span style="background:#dc2626; color:#fff; font-weight:800; font-size:0.72rem; padding:0.18rem 0.5rem; border-radius:4px;">#${idx + 1}</span>
+        ${item.imageUrl ? `<img src="${escapeHtml(item.imageUrl)}" alt="" style="width:38px; height:38px; object-fit:cover; border-radius:5px; border:1px solid #e5e7eb; flex-shrink:0;">` : ''}
+        <div style="flex:1; min-width:0;">
+          <div style="font-weight:700; color:#0f172a; font-size:0.94rem;">${escapeHtml(item.text)}</div>
           ${item.link ? `
             <a href="${escapeHtml(item.link)}" target="_blank" style="font-size:0.75rem; color:#2563eb; display:inline-flex; align-items:center; gap:4px; margin-top:2px; text-decoration:none;">
-              <i class="fa-solid fa-arrow-up-right-from-square"></i> Links to article
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> Linked story
             </a>
-          ` : '<span style="font-size:0.75rem; color:#9ca3af;">(Plain text alert - no link)</span>'}
+          ` : '<span style="font-size:0.75rem; color:#9ca3af;">(Custom breaking text - no link)</span>'}
         </div>
       </div>
-      <button type="button" onclick="removeBreakingItem('${escapeHtml(item.id)}')" style="background:#fee2e2; color:#dc2626; border:none; border-radius:6px; padding:0.4rem 0.75rem; font-size:0.8rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
-        <i class="fa-solid fa-trash"></i> Remove
-      </button>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button type="button" onclick="moveBreakingItem(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} title="Move Up" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; border-radius:6px; padding:0.35rem 0.55rem; font-size:0.78rem; cursor:pointer; opacity:${idx === 0 ? '0.4' : '1'};">
+          <i class="fa-solid fa-arrow-up"></i>
+        </button>
+        <button type="button" onclick="moveBreakingItem(${idx}, 1)" ${idx === currentBreakingItems.length - 1 ? 'disabled' : ''} title="Move Down" style="background:#f1f5f9; color:#334155; border:1px solid #cbd5e1; border-radius:6px; padding:0.35rem 0.55rem; font-size:0.78rem; cursor:pointer; opacity:${idx === currentBreakingItems.length - 1 ? '0.4' : '1'};">
+          <i class="fa-solid fa-arrow-down"></i>
+        </button>
+        <button type="button" onclick="removeBreakingItem('${escapeHtml(item.id)}')" style="background:#fee2e2; color:#dc2626; border:none; border-radius:6px; padding:0.4rem 0.75rem; font-size:0.8rem; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:5px;">
+          <i class="fa-solid fa-trash"></i> Remove
+        </button>
+      </div>
     </div>
   `).join('');
+}
+
+async function moveBreakingItem(idx, dir) {
+  const newIdx = idx + dir;
+  if (newIdx < 0 || newIdx >= currentBreakingItems.length) return;
+  const temp = currentBreakingItems[idx];
+  currentBreakingItems[idx] = currentBreakingItems[newIdx];
+  currentBreakingItems[newIdx] = temp;
+  await saveBreakingAlert();
 }
 
 // Add New Item to Breaking List
@@ -420,9 +438,13 @@ async function loadAdminArticles() {
 
       storySelect.onchange = () => {
         const textInput = document.getElementById('newBreakingTextInput');
-        if (textInput && !textInput.value.trim() && storySelect.value) {
+        const imgInput = document.getElementById('newBreakingImageInput');
+        if (storySelect.value) {
           const selected = articles.find(a => `/article.html?id=${a.id}` === storySelect.value);
-          if (selected) textInput.value = selected.title;
+          if (selected) {
+            if (textInput) textInput.value = selected.title;
+            if (imgInput && selected.imageUrl) imgInput.value = selected.imageUrl;
+          }
         }
       };
     }
@@ -574,24 +596,27 @@ function toggleQrCode() {
   box.style.display = box.style.display === 'none' ? 'block' : 'none';
 }
 
-// 7. Front Page Top 3 Stories (1 Top, 2 Bottom) Controller
+// 7. Front Page First Look (1 Top Lead + 4 Bottom Boxes) Controller
 function populateFeaturedStoriesDropdowns(articles, featuredStories) {
   const selectTop = document.getElementById('selectFeaturedTop');
-  const selectBL = document.getElementById('selectFeaturedBottomLeft');
-  const selectBR = document.getElementById('selectFeaturedBottomRight');
+  const selectB1 = document.getElementById('selectFeaturedBottom1');
+  const selectB2 = document.getElementById('selectFeaturedBottom2');
+  const selectB3 = document.getElementById('selectFeaturedBottom3');
+  const selectB4 = document.getElementById('selectFeaturedBottom4');
 
-  if (!selectTop || !selectBL || !selectBR) return;
+  if (!selectTop || !selectB1 || !selectB2 || !selectB3 || !selectB4) return;
 
   const buildOptions = (placeholder) => {
     return `<option value="">${placeholder}</option>` +
       articles.map(a => `<option value="${a.id}">[${escapeHtml(formatSegmentName(a.category))}] ${escapeHtml(a.title)}</option>`).join('');
   };
 
-  selectTop.innerHTML = buildOptions('-- Choose Top Main Story (Box 1) --');
-  selectBL.innerHTML = buildOptions('-- Choose Bottom Left Story (Box 2) --');
-  selectBR.innerHTML = buildOptions('-- Choose Bottom Right Story (Box 3) --');
+  selectTop.innerHTML = buildOptions('-- Choose Top Main Story --');
+  selectB1.innerHTML = buildOptions('-- Choose Bottom Box 1 --');
+  selectB2.innerHTML = buildOptions('-- Choose Bottom Box 2 --');
+  selectB3.innerHTML = buildOptions('-- Choose Bottom Box 3 --');
+  selectB4.innerHTML = buildOptions('-- Choose Bottom Box 4 --');
 
-  // Pre-select current choices
   const feat = featuredStories || {};
   if (feat.topId) {
     selectTop.value = feat.topId;
@@ -600,58 +625,57 @@ function populateFeaturedStoriesDropdowns(articles, featuredStories) {
     selectTop.value = lead.id;
   }
 
-  if (feat.bottomLeftId) {
-    selectBL.value = feat.bottomLeftId;
-  } else if (articles.length > 1) {
-    const remaining = articles.filter(a => a.id !== selectTop.value);
-    if (remaining[0]) selectBL.value = remaining[0].id;
-  }
+  const used = [selectTop.value];
+  const pickNext = (savedVal, el) => {
+    if (savedVal && articles.some(a => a.id === savedVal)) {
+      el.value = savedVal;
+      used.push(savedVal);
+    } else {
+      const next = articles.find(a => !used.includes(a.id));
+      if (next) {
+        el.value = next.id;
+        used.push(next.id);
+      }
+    }
+  };
 
-  if (feat.bottomRightId) {
-    selectBR.value = feat.bottomRightId;
-  } else if (articles.length > 2) {
-    const remaining = articles.filter(a => a.id !== selectTop.value && a.id !== selectBL.value);
-    if (remaining[0]) selectBR.value = remaining[0].id;
-  }
+  pickNext(feat.bottom1Id || feat.bottomLeftId, selectB1);
+  pickNext(feat.bottom2Id || feat.bottomRightId, selectB2);
+  pickNext(feat.bottom3Id, selectB3);
+  pickNext(feat.bottom4Id, selectB4);
 
   updateFeaturedPreview();
 }
 
 function updateFeaturedPreview() {
   const topId = document.getElementById('selectFeaturedTop')?.value;
-  const blId = document.getElementById('selectFeaturedBottomLeft')?.value;
-  const brId = document.getElementById('selectFeaturedBottomRight')?.value;
+  const b1Id = document.getElementById('selectFeaturedBottom1')?.value;
+  const b2Id = document.getElementById('selectFeaturedBottom2')?.value;
+  const b3Id = document.getElementById('selectFeaturedBottom3')?.value;
+  const b4Id = document.getElementById('selectFeaturedBottom4')?.value;
 
-  const topBox = document.getElementById('previewTopBox');
-  const blBox = document.getElementById('previewBottomLeftBox');
-  const brBox = document.getElementById('previewBottomRightBox');
+  const setBox = (elId, storyId, label) => {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const story = allAdminArticles.find(a => a.id === storyId);
+    el.innerHTML = story
+      ? `<span style="color:#B30000; font-size:0.72rem; text-transform:uppercase; font-weight:800;">${label}:</span><br><strong>${escapeHtml(story.title)}</strong>`
+      : `<span style="color:#9ca3af;">${label}: None selected</span>`;
+  };
 
-  if (topBox) {
-    const story = allAdminArticles.find(a => a.id === topId);
-    topBox.innerHTML = story
-      ? `<span style="color:#B30000; font-size:0.75rem; text-transform:uppercase; font-weight:800;">1. TOP MAIN STORY:</span><br><strong>${escapeHtml(story.title)}</strong>`
-      : `<span style="color:#9ca3af;">1. Top Main Story: None selected</span>`;
-  }
-
-  if (blBox) {
-    const story = allAdminArticles.find(a => a.id === blId);
-    blBox.innerHTML = story
-      ? `<span style="color:#B30000; font-size:0.72rem; text-transform:uppercase; font-weight:800;">2. BOTTOM-LEFT:</span><br><strong>${escapeHtml(story.title)}</strong>`
-      : `<span style="color:#9ca3af;">2. Bottom Left Story: None selected</span>`;
-  }
-
-  if (brBox) {
-    const story = allAdminArticles.find(a => a.id === brId);
-    brBox.innerHTML = story
-      ? `<span style="color:#B30000; font-size:0.72rem; text-transform:uppercase; font-weight:800;">3. BOTTOM-RIGHT:</span><br><strong>${escapeHtml(story.title)}</strong>`
-      : `<span style="color:#9ca3af;">3. Bottom Right Story: None selected</span>`;
-  }
+  setBox('previewTopBox', topId, 'Top Main Story');
+  setBox('previewBottom1Box', b1Id, 'Box 1');
+  setBox('previewBottom2Box', b2Id, 'Box 2');
+  setBox('previewBottom3Box', b3Id, 'Box 3');
+  setBox('previewBottom4Box', b4Id, 'Box 4 (Desktop)');
 }
 
 async function saveFeaturedTopStories() {
   const topId = document.getElementById('selectFeaturedTop')?.value;
-  const bottomLeftId = document.getElementById('selectFeaturedBottomLeft')?.value;
-  const bottomRightId = document.getElementById('selectFeaturedBottomRight')?.value;
+  const bottom1Id = document.getElementById('selectFeaturedBottom1')?.value || '';
+  const bottom2Id = document.getElementById('selectFeaturedBottom2')?.value || '';
+  const bottom3Id = document.getElementById('selectFeaturedBottom3')?.value || '';
+  const bottom4Id = document.getElementById('selectFeaturedBottom4')?.value || '';
   const statusEl = document.getElementById('featuredSaveStatus');
 
   if (!topId) {
@@ -670,8 +694,12 @@ async function saveFeaturedTopStories() {
       body: JSON.stringify({
         featuredStories: {
           topId,
-          bottomLeftId: bottomLeftId || '',
-          bottomRightId: bottomRightId || ''
+          bottom1Id,
+          bottom2Id,
+          bottom3Id,
+          bottom4Id,
+          bottomLeftId: bottom1Id,
+          bottomRightId: bottom2Id
         }
       })
     });
@@ -680,9 +708,9 @@ async function saveFeaturedTopStories() {
     if (res.ok && data.success) {
       savedAdminSettings = data.settings;
       if (statusEl) {
-        statusEl.innerHTML = '<span style="color:#16a34a; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Top 3 stories saved and live on front page!</span>';
+        statusEl.innerHTML = '<span style="color:#16a34a; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Front page layout saved and live!</span>';
       }
-      showNotice('Front page top 3 stories updated successfully!', '/');
+      showNotice('Front page layout updated successfully!', '/');
     } else {
       if (statusEl) {
         statusEl.innerHTML = '<span style="color:#dc2626; font-weight:700;"><i class="fa-solid fa-triangle-exclamation"></i> Error saving stories.</span>';
@@ -819,8 +847,9 @@ async function handleBreakingFileUpload(event) {
   try {
     const res = await cmsFetch('/api/upload', { method: 'POST', body: formData });
     const data = await res.json();
-    if (res.ok && data.imageUrl) {
-      document.getElementById('newBreakingImageInput').value = data.imageUrl;
+    const uploadedUrl = data.url || data.imageUrl;
+    if (res.ok && uploadedUrl) {
+      document.getElementById('newBreakingImageInput').value = uploadedUrl;
       showNotice('Breaking news image uploaded!');
     } else {
       alert('Upload failed: ' + (data.error || 'Unknown error'));
