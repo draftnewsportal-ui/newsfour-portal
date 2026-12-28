@@ -269,13 +269,14 @@ function renderHeroTrio(articles) {
   }
 
   // 2. Render Box 1 (Single News Box on Top - Full Width)
+  const fallbackImg = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
   const topHtml = `
     <article class="trio-top-card">
       <a href="/article.html?id=${topStory.id}" class="trio-top-img-wrap">
-        <img src="${escapeHtml(topStory.imageUrl)}" alt="${escapeHtml(topStory.title)}" loading="lazy">
+        <img src="${escapeHtml(topStory.imageUrl || fallbackImg)}" alt="${escapeHtml(topStory.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';">
       </a>
       <div class="trio-top-body">
-        <div style="display:flex; align-items:center; gap:8px; margin-bottom:0.6rem;">
+        <div style="display:flex; align-items:center; gap:8px; margin-bottom:0.35rem;">
           <span class="trio-top-badge">
             <i class="fa-solid fa-crown"></i> TOP STORY
           </span>
@@ -301,7 +302,7 @@ function renderHeroTrio(articles) {
         ${bottomStories.map((bStory) => `
           <article class="trio-sub-card">
             <a href="/article.html?id=${bStory.id}" class="trio-sub-img-wrap">
-              <img src="${escapeHtml(bStory.imageUrl)}" alt="${escapeHtml(bStory.title)}" loading="lazy">
+              <img src="${escapeHtml(bStory.imageUrl || fallbackImg)}" alt="${escapeHtml(bStory.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';">
             </a>
             <div class="trio-sub-body">
               <span class="category-tag">${escapeHtml(formatSegmentName(bStory.category))}</span>

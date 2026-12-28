@@ -1647,3 +1647,97 @@ html {
   }
 }
 
+
+/* V21: Single-View First Look (Fit Top Card + Bottom 4 Desktop / 3 Mobile in One Screen) */
+.site-container {
+  margin: 0.75rem auto 2rem !important;
+}
+
+.hero-trio-container {
+  gap: 10px !important;
+  margin-bottom: 1.25rem !important;
+  padding-bottom: 1rem !important;
+}
+
+.trio-top-card {
+  grid-template-columns: 1fr 1.25fr !important;
+}
+
+.trio-top-card img {
+  height: 215px !important;
+}
+
+.trio-top-body {
+  padding: 0.85rem 1.1rem !important;
+}
+
+.trio-top-title {
+  font-size: 1.55rem !important;
+  line-height: 1.3 !important;
+  margin-bottom: 0.35rem !important;
+}
+
+.trio-top-excerpt {
+  font-size: 0.9rem !important;
+  line-height: 1.48 !important;
+  margin-bottom: 0.5rem !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.trio-bottom-row {
+  gap: 12px !important;
+}
+
+.trio-sub-card img {
+  height: 105px !important;
+}
+
+.trio-sub-body {
+  padding: 0.55rem 0.65rem !important;
+}
+
+.trio-sub-title {
+  font-size: 0.9rem !important;
+  line-height: 1.35 !important;
+  margin: 0.2rem 0 0.35rem !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .site-container {
+    margin: 0.5rem auto 1.5rem !important;
+  }
+  .trio-top-card {
+    grid-template-columns: 1fr !important;
+  }
+  .trio-top-card img {
+    height: 145px !important;
+  }
+  .trio-top-body {
+    padding: 0.6rem 0.7rem !important;
+  }
+  .trio-top-title {
+    font-size: 1.1rem !important;
+    margin-bottom: 0.25rem !important;
+  }
+  .trio-bottom-row {
+    gap: 6px !important;
+  }
+  .trio-sub-card img {
+    height: 68px !important;
+  }
+  .trio-sub-body {
+    padding: 0.35rem 0.35rem !important;
+  }
+  .trio-sub-title {
+    font-size: 0.76rem !important;
+    -webkit-line-clamp: 3 !important;
+  }
+}
+
