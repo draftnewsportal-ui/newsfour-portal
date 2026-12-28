@@ -220,7 +220,7 @@ function renderPage() {
   if (countEl) countEl.textContent = `${filtered.length} Stories`;
 }
 
-// 🏆 HERO TRIO: 1 TOP MAIN STORY + 2 BOTTOM STORIES (Chosen in Backend)
+// 🏆 HERO SECTION: 1 TOP MAIN STORY + 4 BOTTOM STORIES (3 shown on mobile, 4 on desktop)
 function renderHeroTrio(articles) {
   const container = document.getElementById('leadSection');
   if (!container) return [];
@@ -231,13 +231,10 @@ function renderHeroTrio(articles) {
   }
   container.style.display = 'flex';
 
-  // 1. Identify the 3 Featured Stories based on backend selection
+  // 1. Identify Top Featured Story + up to 4 Sub-Stories
   const feat = portalSettings?.featuredStories || {};
   let topStory = null;
-  let bottomStory1 = null;
-  let bottomStory2 = null;
 
-  // Top Story: check saved topId, or isLead, or first item
   if (feat.topId) {
     topStory = articles.find(a => a.id === feat.topId);
   }
@@ -245,32 +242,34 @@ function renderHeroTrio(articles) {
     topStory = articles.find(a => a.isLead) || articles[0];
   }
 
-  const remaining = articles.filter(a => a.id !== topStory.id);
-
-  // Bottom Left Story: check saved bottomLeftId or 1st remaining
-  if (feat.bottomLeftId) {
-    bottomStory1 = remaining.find(a => a.id === feat.bottomLeftId);
-  }
-  if (!bottomStory1 && remaining.length > 0) {
-    bottomStory1 = remaining[0];
-  }
-
-  const remainingForThird = remaining.filter(a => !bottomStory1 || a.id !== bottomStory1.id);
-
-  // Bottom Right Story: check saved bottomRightId or 2nd remaining
-  if (feat.bottomRightId) {
-    bottomStory2 = remainingForThird.find(a => a.id === feat.bottomRightId);
-  }
-  if (!bottomStory2 && remainingForThird.length > 0) {
-    bottomStory2 = remainingForThird[0];
-  }
-
   const usedIds = [topStory.id];
-  if (bottomStory1) usedIds.push(bottomStory1.id);
-  if (bottomStory2) usedIds.push(bottomStory2.id);
+  const bottomStories = [];
 
-  // 2. Render Box 1 (1 on Top - Full Width)
-  let topHtml = `
+  if (feat.bottomLeftId) {
+    const b1 = articles.find(a => a.id === feat.bottomLeftId && !usedIds.includes(a.id));
+    if (b1) {
+      bottomStories.push(b1);
+      usedIds.push(b1.id);
+    }
+  }
+  if (feat.bottomRightId) {
+    const b2 = articles.find(a => a.id === feat.bottomRightId && !usedIds.includes(a.id));
+    if (b2) {
+      bottomStories.push(b2);
+      usedIds.push(b2.id);
+    }
+  }
+
+  for (const art of articles) {
+    if (bottomStories.length >= 4) break;
+    if (!usedIds.includes(art.id)) {
+      bottomStories.push(art);
+      usedIds.push(art.id);
+    }
+  }
+
+  // 2. Render Box 1 (Single News Box on Top - Full Width)
+  const topHtml = `
     <article class="trio-top-card">
       <a href="/article.html?id=${topStory.id}" class="trio-top-img-wrap">
         <img src="${escapeHtml(topStory.imageUrl)}" alt="${escapeHtml(topStory.title)}" loading="lazy">
@@ -294,10 +293,8 @@ function renderHeroTrio(articles) {
     </article>
   `;
 
-  // 3. Render Box 2 & Box 3 (2 on Bottom - 2-Column Grid)
+  // 3. Render Bottom Stories Row (3 columns on mobile, 4 columns on desktop)
   let bottomHtml = '';
-  const bottomStories = [bottomStory1, bottomStory2].filter(Boolean);
-
   if (bottomStories.length > 0) {
     bottomHtml = `
       <div class="trio-bottom-row">

@@ -1599,3 +1599,51 @@ html {
   font-size: 14px;
 }
 
+
+/* V20: Front-End First Look Rearranged (1 Top + 4 Bottom Desktop / 3 Bottom Mobile) */
+.trio-bottom-row {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr) !important;
+  gap: 14px !important;
+}
+
+.trio-sub-card img {
+  height: 150px !important;
+}
+
+.trio-sub-title {
+  font-size: 1.05rem !important;
+  line-height: 1.4 !important;
+}
+
+@media (max-width: 960px) and (min-width: 641px) {
+  .trio-bottom-row {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .trio-bottom-row {
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 8px !important;
+  }
+  .trio-bottom-row .trio-sub-card:nth-child(n+4) {
+    display: none !important;
+  }
+  .trio-sub-card img {
+    height: 76px !important;
+  }
+  .trio-sub-body {
+    padding: 0.45rem 0.4rem !important;
+  }
+  .trio-sub-title {
+    font-size: 0.8rem !important;
+    line-height: 1.35 !important;
+    -webkit-line-clamp: 3 !important;
+    margin: 0.15rem 0 0.25rem !important;
+  }
+  .trio-sub-card .trio-meta {
+    font-size: 0.64rem !important;
+  }
+}
+
