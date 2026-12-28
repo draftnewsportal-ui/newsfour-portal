@@ -1593,3 +1593,9 @@ body {
   top: 0 !important;
 }
 
+
+/* V19: Scale Down Overall Text Size Slightly (~12.5% smaller across all rem typography) */
+html {
+  font-size: 14px;
+}
+
