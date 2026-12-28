@@ -83,29 +83,64 @@ function renderBreakingTicker(breakingData) {
   if (group2) group2.style.display = 'none';
 
   let currentIndex = 0;
+
+  function startTimer() {
+    if (breakingSlideTimer) clearInterval(breakingSlideTimer);
+    if (items.length > 1) {
+      breakingSlideTimer = setInterval(() => {
+        currentIndex = (currentIndex + 1) % items.length;
+        showSlide(currentIndex);
+      }, 5500);
+    }
+  }
+
   function showSlide(idx) {
     const item = items[idx];
     const thumb = item.imageUrl
       ? `<img src="${escapeHtml(item.imageUrl)}" alt="" class="breaking-slide-thumb">`
+      : '<span class="breaking-live-dot" aria-hidden="true"></span>';
+
+    const navHtml = items.length > 1
+      ? `<div class="breaking-controls">
+           <span class="breaking-counter">${idx + 1}/${items.length}</span>
+           <button type="button" class="breaking-nav-btn" data-dir="-1" title="Previous"><i class="fa-solid fa-chevron-left"></i></button>
+           <button type="button" class="breaking-nav-btn" data-dir="1" title="Next"><i class="fa-solid fa-chevron-right"></i></button>
+         </div>`
       : '';
+
     if (group1) {
       group1.innerHTML = `
-        <a href="${item.link ? escapeHtml(item.link) : '#'}" class="breaking-slide-box">
-          ${thumb}
-          <span class="breaking-slide-text">${escapeHtml(item.text)}</span>
-        </a>
+        <div class="breaking-box-shell">
+          <a href="${item.link ? escapeHtml(item.link) : '#'}" class="breaking-slide-box">
+            ${thumb}
+            <span class="breaking-slide-text">${escapeHtml(item.text)}</span>
+          </a>
+          ${navHtml}
+        </div>
       `;
+
+      const btns = group1.querySelectorAll('.breaking-nav-btn');
+      btns.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          const dir = Number(btn.getAttribute('data-dir'));
+          currentIndex = (currentIndex + dir + items.length) % items.length;
+          showSlide(currentIndex);
+          startTimer();
+        });
+      });
     }
   }
 
   showSlide(0);
-  if (breakingSlideTimer) clearInterval(breakingSlideTimer);
-  if (items.length > 1) {
-    breakingSlideTimer = setInterval(() => {
-      currentIndex = (currentIndex + 1) % items.length;
-      showSlide(currentIndex);
-    }, 6000);
-  }
+  startTimer();
+
+  bar.onmouseenter = () => {
+    if (breakingSlideTimer) clearInterval(breakingSlideTimer);
+  };
+  bar.onmouseleave = () => {
+    startTimer();
+  };
 }
 
 // English Segment Names Formatter
