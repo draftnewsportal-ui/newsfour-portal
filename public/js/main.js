@@ -225,7 +225,6 @@ function renderPage() {
 let heroCarouselTimer = null;
 let heroSlides = [];
 let heroIndex = 0;
-let dockedDismissed = false;
 let scrollWatcherAttached = false;
 
 function stopHeroCarousel() {
@@ -240,7 +239,7 @@ function startHeroCarousel() {
   if (heroSlides.length > 1) {
     heroCarouselTimer = setInterval(() => {
       advanceHeroSlide(1);
-    }, 6500);
+    }, 4200);
   }
 }
 
@@ -331,42 +330,17 @@ function renderDockedBreakingBar() {
   if (!dock || heroSlides.length === 0) return;
 
   const story = heroSlides[heroIndex];
-  const controlsHtml = heroSlides.length > 1
-    ? `<div class="docked-controls">
-         <button type="button" class="docked-nav-btn" data-dir="-1" title="Previous"><i class="fa-solid fa-chevron-left"></i></button>
-         <button type="button" class="docked-nav-btn" data-dir="1" title="Next"><i class="fa-solid fa-chevron-right"></i></button>
-         <button type="button" class="docked-close-btn" title="Hide"><i class="fa-solid fa-xmark"></i></button>
-       </div>`
-    : `<div class="docked-controls">
-         <button type="button" class="docked-close-btn" title="Hide"><i class="fa-solid fa-xmark"></i></button>
-       </div>`;
+  const fallbackImg = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
 
   dock.innerHTML = `
     <div class="docked-breaking-inner">
-      <a href="/article.html?id=${story.id}" class="docked-breaking-link docked-slide-in">
+      <a href="/article.html?id=${story.id}" class="docked-mini-box docked-slide-in">
+        <img src="${escapeHtml(story.imageUrl || fallbackImg)}" alt="" class="docked-mini-thumb" onerror="this.onerror=null;this.src='${fallbackImg}';">
         <span class="docked-pulse-dot" aria-hidden="true"></span>
         <span class="docked-breaking-text">${escapeHtml(story.title)}</span>
       </a>
-      ${controlsHtml}
     </div>
   `;
-
-  dock.querySelectorAll('.docked-nav-btn').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.preventDefault();
-      const dir = Number(btn.getAttribute('data-dir'));
-      advanceHeroSlide(dir, false);
-      startHeroCarousel();
-    });
-  });
-
-  const closeBtn = dock.querySelector('.docked-close-btn');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => {
-      dockedDismissed = true;
-      dock.classList.remove('visible');
-    });
-  }
 }
 
 function attachScrollDockWatcher() {
@@ -379,17 +353,16 @@ function attachScrollDockWatcher() {
     if (!dock || !card || heroSlides.length === 0) return;
 
     const rect = card.getBoundingClientRect();
+    // Hide mini breaking box ONLY when main breaking box is visible at home page top
     if (rect.bottom < 12) {
-      if (!dockedDismissed) {
-        dock.classList.add('visible');
-      }
+      dock.classList.add('visible');
     } else {
-      dockedDismissed = false;
       dock.classList.remove('visible');
     }
   };
 
   window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
 }
 
 function renderHeroTrio(articles) {

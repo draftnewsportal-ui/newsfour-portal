@@ -59,7 +59,6 @@ async function loadSettings() {
 let breakingSlideTimer = null;
 let articleBreakingStories = [];
 let articleBreakingIdx = 0;
-let articleDockedDismissed = false;
 
 function renderBreakingTicker() {
   // Handled by initDockedBreakingOnArticle()
@@ -89,67 +88,34 @@ async function initDockedBreakingOnArticle() {
         breakingSlideTimer = setInterval(() => {
           articleBreakingIdx = (articleBreakingIdx + 1) % articleBreakingStories.length;
           renderDock();
-        }, 6500);
+        }, 4200);
       }
     }
 
     function renderDock() {
       const story = articleBreakingStories[articleBreakingIdx];
-      const controlsHtml = articleBreakingStories.length > 1
-        ? `<div class="docked-controls">
-             <button type="button" class="docked-nav-btn" data-dir="-1" title="Previous"><i class="fa-solid fa-chevron-left"></i></button>
-             <button type="button" class="docked-nav-btn" data-dir="1" title="Next"><i class="fa-solid fa-chevron-right"></i></button>
-             <button type="button" class="docked-close-btn" title="Hide"><i class="fa-solid fa-xmark"></i></button>
-           </div>`
-        : `<div class="docked-controls">
-             <button type="button" class="docked-close-btn" title="Hide"><i class="fa-solid fa-xmark"></i></button>
-           </div>`;
+      const fallbackImg = 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?auto=format&fit=crop&w=1000&q=80';
 
       dock.innerHTML = `
         <div class="docked-breaking-inner">
-          <a href="/article.html?id=${story.id}" class="docked-breaking-link docked-slide-in">
+          <a href="/article.html?id=${story.id}" class="docked-mini-box docked-slide-in">
+            <img src="${escapeHtml(story.imageUrl || fallbackImg)}" alt="" class="docked-mini-thumb" onerror="this.onerror=null;this.src='${fallbackImg}';">
             <span class="docked-pulse-dot" aria-hidden="true"></span>
             <span class="docked-breaking-text">${escapeHtml(story.title)}</span>
           </a>
-          ${controlsHtml}
         </div>
       `;
-
-      dock.querySelectorAll('.docked-nav-btn').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          const dir = Number(btn.getAttribute('data-dir'));
-          articleBreakingIdx = (articleBreakingIdx + dir + articleBreakingStories.length) % articleBreakingStories.length;
-          renderDock();
-          startTimer();
-        });
-      });
-
-      const closeBtn = dock.querySelector('.docked-close-btn');
-      if (closeBtn) {
-        closeBtn.addEventListener('click', () => {
-          articleDockedDismissed = true;
-          dock.classList.remove('visible');
-        });
-      }
     }
 
     renderDock();
+    document.body.classList.add('has-always-docked-bar');
+    dock.classList.add('visible');
     startTimer();
 
     dock.onmouseenter = () => {
       if (breakingSlideTimer) clearInterval(breakingSlideTimer);
     };
     dock.onmouseleave = startTimer;
-
-    window.addEventListener('scroll', () => {
-      if (window.scrollY > 90) {
-        if (!articleDockedDismissed) dock.classList.add('visible');
-      } else {
-        articleDockedDismissed = false;
-        dock.classList.remove('visible');
-      }
-    }, { passive: true });
   } catch (err) {
     console.error('Docked breaking bar load error:', err);
   }
