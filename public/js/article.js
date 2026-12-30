@@ -264,50 +264,8 @@ function renderArticle(art) {
     document.getElementById('articleMediaWrap').style.display = 'none';
   }
 
-  // Calculate Reading Time (Malayalam avg ~130 words/min)
-  const allWords = ((art.content || '') + ' ' + (art.excerpt || '')).trim().split(/\s+/).filter(Boolean).length;
-  const readingMins = Math.max(1, Math.ceil(allWords / 130));
-  const readingTimeEl = document.getElementById('readingTime');
-  if (readingTimeEl) readingTimeEl.textContent = `${readingMins} മിനിറ്റ് വായന`;
-
   // Content formatting
   document.getElementById('articleContent').innerHTML = formatContentToHtml(art.content);
-}
-
-// 🔤 Font Resizer Functions for Reader-Friendly Experience
-let currentFontSizeLevel = 0; // -1: small, 0: default, 1: large, 2: extra large
-
-function adjustFontSize(delta) {
-  currentFontSizeLevel = Math.max(-1, Math.min(2, currentFontSizeLevel + delta));
-  applyFontSize();
-}
-
-function resetFontSize() {
-  currentFontSizeLevel = 0;
-  applyFontSize();
-}
-
-function applyFontSize() {
-  const articleEl = document.getElementById('articleContent');
-  if (!articleEl) return;
-
-  articleEl.classList.remove('font-size-sm', 'font-size-lg', 'font-size-xl');
-
-  if (currentFontSizeLevel === -1) {
-    articleEl.classList.add('font-size-sm');
-  } else if (currentFontSizeLevel === 1) {
-    articleEl.classList.add('font-size-lg');
-  } else if (currentFontSizeLevel === 2) {
-    articleEl.classList.add('font-size-xl');
-  }
-
-  const smBtn = document.getElementById('fontBtnSm');
-  const resetBtn = document.getElementById('fontBtnReset');
-  const lgBtn = document.getElementById('fontBtnLg');
-
-  if (smBtn) smBtn.classList.toggle('active', currentFontSizeLevel === -1);
-  if (resetBtn) resetBtn.classList.toggle('active', currentFontSizeLevel === 0);
-  if (lgBtn) lgBtn.classList.toggle('active', currentFontSizeLevel >= 1);
 }
 
 function formatContentToHtml(rawText) {

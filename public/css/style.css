@@ -970,11 +970,11 @@ a {
   line-height: 1.5;
 }
 
-/* 📖 ARTICLE CONTENT BODY - CRISP, HIGH-CONTRAST MALAYALAM */
+/* 📖 ARTICLE CONTENT BODY - FIXED SMALL SIZE FOR CLEAN READING */
 .article-content {
   font-family: var(--article-font);
-  font-size: 1.15rem;
-  line-height: 2.0;
+  font-size: 1.02rem;
+  line-height: 1.88;
   color: #0f172a;
   letter-spacing: 0.012em;
   word-spacing: 0.03em;
@@ -987,8 +987,8 @@ a {
 }
 
 .article-content p:first-of-type {
-  font-size: 1.2rem;
-  line-height: 2.05;
+  font-size: 1.02rem;
+  line-height: 1.88;
   color: #000000;
   font-weight: 500;
 }
@@ -1126,10 +1126,10 @@ a {
   }
 
   .article-content {
-    font-size: 1.12rem !important; /* approx 17.6px - ideal for mobile reading */
-    line-height: 1.95 !important;
+    font-size: 1.02rem !important; /* Fixed small reading size on mobile */
+    line-height: 1.88 !important;
     color: #0f172a !important;
-    letter-spacing: 0.015em !important;
+    letter-spacing: 0.012em !important;
   }
 
   .article-content p {
@@ -1138,8 +1138,8 @@ a {
   }
 
   .article-content p:first-of-type {
-    font-size: 1.16rem !important;
-    line-height: 1.95 !important;
+    font-size: 1.02rem !important;
+    line-height: 1.88 !important;
   }
 
   .article-content blockquote {
