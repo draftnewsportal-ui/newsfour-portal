@@ -2389,8 +2389,8 @@ body {
 .masthead {
   position: relative !important;
   overflow: hidden !important;
-  background: linear-gradient(125deg, #07142b 0%, #1d4ed8 34%, #8f0b14 66%, #dc2626 100%) !important;
-  background-size: 220% 220% !important;
+  background: linear-gradient(125deg, #07142b 0%, #163266 36%, #730912 68%, #b30000 100%) !important;
+  background-size: 240% 240% !important;
   animation: mastheadDrift 7.5s ease-in-out infinite !important;
   border-bottom: 3px solid #FFC400 !important;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.28) !important;
