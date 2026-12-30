@@ -2407,7 +2407,7 @@ body {
 .masthead {
   position: relative !important;
   overflow: hidden !important;
-  background: linear-gradient(125deg, #07142b 0%, #163266 36%, #730912 68%, #b30000 100%) !important;
+  background: linear-gradient(125deg, #040b18 0%, #0d2045 36%, #4d050c 68%, #7a0000 100%) !important;
   background-size: 240% 240% !important;
   background-position: 20% 50% !important;
   animation: none !important;
