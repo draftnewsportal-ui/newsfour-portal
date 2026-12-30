@@ -2369,39 +2369,22 @@ body {
   background-color: #eef2f6 !important;
 }
 
-/* Option 1: Live TV Studio Grid + Silky Gliding Glass Ribbon + Gold Line Glint (Colors Fixed) */
-@keyframes mastheadGridPulse {
-  0%, 100% {
-    opacity: 0.72;
+/* Option 3: Seamless Counter-Drifting Newsroom Watermark Lines (No Glint, Exact Colors Fixed) */
+@keyframes mastheadTickerLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
   }
-  50% {
-    opacity: 1;
+  100% {
+    transform: translate3d(-720px, 0, 0);
   }
 }
 
-@keyframes mastheadGlassRibbon {
+@keyframes mastheadTickerRight {
   0% {
-    transform: translate(-50%, -50%) translateX(-22%) rotate(-6deg);
+    transform: translate3d(-720px, 0, 0);
   }
   100% {
-    transform: translate(-50%, -50%) translateX(22%) rotate(-6deg);
-  }
-}
-
-@keyframes mastheadGoldGlint {
-  0% {
-    transform: translateX(-140%);
-    opacity: 0;
-  }
-  15% {
-    opacity: 1;
-  }
-  85% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(480%);
-    opacity: 0;
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -2416,19 +2399,18 @@ body {
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.28) !important;
 }
 
-/* Fine architectural broadcast studio grid across full width */
 .masthead::before {
   content: '';
   position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.065) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.065) 1px, transparent 1px);
-  background-size: 36px 36px;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.9) 25%, rgba(0, 0, 0, 0.9) 80%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.9) 25%, rgba(0, 0, 0, 0.9) 80%, transparent 100%);
-  animation: mastheadGridPulse 5s ease-in-out infinite;
-  will-change: opacity;
+  top: 6px;
+  left: 0;
+  width: 4320px;
+  height: 72px;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MjAiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCA3MjAgNzIiPjx0ZXh0IHg9IjEyIiB5PSI0NCIgZm9udC1mYW1pbHk9IkFyaWFsLEhlbHZldGljYSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjIxIiBmb250LXdlaWdodD0iOTAwIiBsZXR0ZXItc3BhY2luZz0iMyIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwwLjA3NSkiPk5FV1NGT1VSICDigKIgIDI0eDcgTElWRSBORVdTUk9PTSAg4oCiPC90ZXh0Pjwvc3ZnPg==");
+  background-size: 720px 72px;
+  background-repeat: repeat-x;
+  animation: mastheadTickerLeft 20s linear infinite;
+  will-change: transform;
   pointer-events: none;
   z-index: 1;
 }
@@ -2436,41 +2418,22 @@ body {
 .masthead::after {
   content: '';
   position: absolute;
+  bottom: 24px;
   left: 0;
-  bottom: 0;
-  width: 26%;
-  height: 2.5px;
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 235, 130, 0.95) 50%, transparent 100%);
-  box-shadow: 0 0 12px rgba(255, 196, 0, 0.85);
-  animation: mastheadGoldGlint 5s ease-in-out infinite;
-  will-change: transform, opacity;
+  width: 4320px;
+  height: 72px;
+  background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI3MjAiIGhlaWdodD0iNzIiIHZpZXdCb3g9IjAgMCA3MjAgNzIiPjx0ZXh0IHg9IjEyIiB5PSI0NiIgZm9udC1mYW1pbHk9IkFyaWFsLEhlbHZldGljYSxzYW5zLXNlcmlmIiBmb250LXNpemU9IjE3IiBmb250LXdlaWdodD0iODAwIiBsZXR0ZXItc3BhY2luZz0iMyIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwwLjA1NSkiPlRIRSBQRU9QTEUnUyBERVNLICDigKIgIEJSRUFLSU5HIFVQREFURVMgIOKAojwvdGV4dD48L3N2Zz4=");
+  background-size: 720px 72px;
+  background-repeat: repeat-x;
+  animation: mastheadTickerRight 26s linear infinite;
+  will-change: transform;
   pointer-events: none;
-  z-index: 3;
+  z-index: 1;
 }
 
 .masthead-inner {
   position: relative;
   z-index: 2;
-}
-
-/* Smooth silky broadcast glass ribbon gliding back and forth with zero snap */
-.masthead-inner::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(120vw, 1300px);
-  height: 220%;
-  background: radial-gradient(
-    ellipse 55% 48% at 50% 50%,
-    rgba(255, 255, 255, 0.12) 0%,
-    rgba(255, 196, 0, 0.05) 38%,
-    transparent 72%
-  );
-  animation: mastheadGlassRibbon 7.5s ease-in-out infinite alternate;
-  will-change: transform;
-  pointer-events: none;
-  z-index: 1;
 }
 
 .masthead-brand,
