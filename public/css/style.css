@@ -2369,30 +2369,22 @@ body {
   background-color: #eef2f6 !important;
 }
 
-/* Option 2: Many Crisp Full-Width Radar Rings (No Zoom) + Fast Smooth Wave Pulse + Gold Glint (Colors Fixed) */
-@keyframes mastheadRingsBreathe {
+/* Option 1: Live TV Studio Grid + Silky Gliding Glass Ribbon + Gold Line Glint (Colors Fixed) */
+@keyframes mastheadGridPulse {
   0%, 100% {
-    opacity: 0.65;
+    opacity: 0.72;
   }
   50% {
     opacity: 1;
   }
 }
 
-@keyframes mastheadWaveAura {
+@keyframes mastheadGlassRibbon {
   0% {
-    transform: translate(-50%, -50%) scale(0.18);
-    opacity: 0;
-  }
-  15% {
-    opacity: 0.9;
-  }
-  80% {
-    opacity: 0.4;
+    transform: translate(-50%, -50%) translateX(-22%) rotate(-6deg);
   }
   100% {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 0;
+    transform: translate(-50%, -50%) translateX(22%) rotate(-6deg);
   }
 }
 
@@ -2424,26 +2416,18 @@ body {
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.28) !important;
 }
 
-/* Many crisp un-zoomed rings reaching far left & right edges */
+/* Fine architectural broadcast studio grid across full width */
 .masthead::before {
   content: '';
   position: absolute;
-  left: 50%;
-  top: 46%;
-  width: max(135vw, 1500px);
-  height: max(135vw, 1500px);
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: repeating-radial-gradient(
-    circle at center,
-    transparent 0px,
-    transparent 32px,
-    rgba(255, 255, 255, 0.17) 32px,
-    rgba(255, 255, 255, 0.17) 33.8px
-  );
-  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.8) 58%, rgba(0, 0, 0, 0.35) 86%, transparent 100%);
-  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.8) 58%, rgba(0, 0, 0, 0.35) 86%, transparent 100%);
-  animation: mastheadRingsBreathe 3.2s ease-in-out infinite;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+  background-size: 36px 36px;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.9) 25%, rgba(0, 0, 0, 0.9) 80%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, rgba(0, 0, 0, 0.9) 25%, rgba(0, 0, 0, 0.9) 80%, transparent 100%);
+  animation: mastheadGridPulse 5s ease-in-out infinite;
   will-change: opacity;
   pointer-events: none;
   z-index: 1;
@@ -2458,7 +2442,7 @@ body {
   height: 2.5px;
   background: linear-gradient(90deg, transparent 0%, rgba(255, 235, 130, 0.95) 50%, transparent 100%);
   box-shadow: 0 0 12px rgba(255, 196, 0, 0.85);
-  animation: mastheadGoldGlint 5.5s ease-in-out infinite;
+  animation: mastheadGoldGlint 5s ease-in-out infinite;
   will-change: transform, opacity;
   pointer-events: none;
   z-index: 3;
@@ -2469,23 +2453,22 @@ body {
   z-index: 2;
 }
 
+/* Smooth silky broadcast glass ribbon gliding back and forth with zero snap */
 .masthead-inner::before {
   content: '';
   position: absolute;
   left: 50%;
-  top: 46%;
-  width: max(135vw, 1500px);
-  height: max(135vw, 1500px);
-  border-radius: 50%;
+  top: 50%;
+  width: max(120vw, 1300px);
+  height: 220%;
   background: radial-gradient(
-    circle at center,
-    transparent 46%,
-    rgba(255, 255, 255, 0.14) 54%,
-    rgba(255, 196, 0, 0.08) 58%,
-    transparent 66%
+    ellipse 55% 48% at 50% 50%,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 196, 0, 0.05) 38%,
+    transparent 72%
   );
-  animation: mastheadWaveAura 3.2s cubic-bezier(0.18, 0.9, 0.3, 1) infinite;
-  will-change: transform, opacity;
+  animation: mastheadGlassRibbon 7.5s ease-in-out infinite alternate;
+  will-change: transform;
   pointer-events: none;
   z-index: 1;
 }
