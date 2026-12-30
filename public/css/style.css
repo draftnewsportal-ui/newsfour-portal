@@ -2369,20 +2369,29 @@ body {
   background-color: #eef2f6 !important;
 }
 
-/* Option 2: Bold Full-Width Broadcast Signal Radar Rings + Smooth Gold Bottom Line Glint (Colors Fixed) */
-@keyframes mastheadRadarPulse {
-  0% {
-    transform: translate(-50%, -50%) scale(0.35);
-    opacity: 0;
+/* Option 2: Many Crisp Full-Width Radar Rings (No Zoom) + Fast Smooth Wave Pulse + Gold Glint (Colors Fixed) */
+@keyframes mastheadRingsBreathe {
+  0%, 100% {
+    opacity: 0.65;
   }
-  12% {
+  50% {
     opacity: 1;
   }
-  88% {
-    opacity: 0.55;
+}
+
+@keyframes mastheadWaveAura {
+  0% {
+    transform: translate(-50%, -50%) scale(0.18);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  80% {
+    opacity: 0.4;
   }
   100% {
-    transform: translate(-50%, -50%) scale(1.25);
+    transform: translate(-50%, -50%) scale(1);
     opacity: 0;
   }
 }
@@ -2415,25 +2424,27 @@ body {
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.28) !important;
 }
 
+/* Many crisp un-zoomed rings reaching far left & right edges */
 .masthead::before {
   content: '';
   position: absolute;
   left: 50%;
   top: 46%;
-  width: max(125vw, 1200px);
-  height: max(125vw, 1200px);
+  width: max(135vw, 1500px);
+  height: max(135vw, 1500px);
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   background: repeating-radial-gradient(
     circle at center,
     transparent 0px,
-    transparent 48px,
-    rgba(255, 255, 255, 0.19) 48px,
-    rgba(255, 255, 255, 0.19) 50.5px
+    transparent 32px,
+    rgba(255, 255, 255, 0.17) 32px,
+    rgba(255, 255, 255, 0.17) 33.8px
   );
-  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.78) 55%, rgba(0, 0, 0, 0.28) 85%, transparent 100%);
-  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.78) 55%, rgba(0, 0, 0, 0.28) 85%, transparent 100%);
-  animation: mastheadRadarPulse 3.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  will-change: transform, opacity;
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.8) 58%, rgba(0, 0, 0, 0.35) 86%, transparent 100%);
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.8) 58%, rgba(0, 0, 0, 0.35) 86%, transparent 100%);
+  animation: mastheadRingsBreathe 3.2s ease-in-out infinite;
+  will-change: opacity;
   pointer-events: none;
   z-index: 1;
 }
@@ -2454,6 +2465,33 @@ body {
 }
 
 .masthead-inner {
+  position: relative;
+  z-index: 2;
+}
+
+.masthead-inner::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: max(135vw, 1500px);
+  height: max(135vw, 1500px);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    transparent 46%,
+    rgba(255, 255, 255, 0.14) 54%,
+    rgba(255, 196, 0, 0.08) 58%,
+    transparent 66%
+  );
+  animation: mastheadWaveAura 3.2s cubic-bezier(0.18, 0.9, 0.3, 1) infinite;
+  will-change: transform, opacity;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.masthead-brand,
+.masthead-meta-row {
   position: relative;
   z-index: 2;
 }
