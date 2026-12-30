@@ -98,9 +98,14 @@ async function loadSettings() {
     // Breaking news continuous banner (safe no-op if legacy #breakingBar is absent)
     renderBreakingTicker(data.breakingNews);
 
-    // If articles already loaded, re-render to apply any saved featured stories
+    // If articles already loaded, re-render while preserving any active search query
     if (allArticles.length > 0) {
-      renderPage();
+      const searchEl = document.getElementById('searchInput');
+      if (searchEl && searchEl.value.trim()) {
+        applySearchFilter(searchEl.value);
+      } else {
+        renderPage();
+      }
     }
   } catch (err) {
     console.error('Failed to load settings:', err);
@@ -201,7 +206,12 @@ async function loadArticles() {
   try {
     const res = await fetch('/api/articles');
     allArticles = await res.json();
-    renderPage();
+    const q = new URLSearchParams(window.location.search).get('search');
+    if (q && q.trim()) {
+      applySearchFilter(q.trim());
+    } else {
+      renderPage();
+    }
   } catch (err) {
     console.error('Failed to load articles:', err);
     document.getElementById('leadArticleContainer').innerHTML =
@@ -634,10 +644,36 @@ function renderGrid(articles, excludedIds = []) {
   `).join('');
 }
 
+function applySearchFilter(rawQuery) {
+  const q = rawQuery.toLowerCase().trim();
+  if (!q) {
+    renderPage();
+    return;
+  }
+  const matched = allArticles.filter(a =>
+    a.title.toLowerCase().includes(q) ||
+    (a.excerpt && a.excerpt.toLowerCase().includes(q)) ||
+    (a.content && a.content.toLowerCase().includes(q))
+  );
+  const excludedIds = renderHeroTrio(matched);
+  renderGrid(matched, excludedIds);
+}
+
 // 3. Event Listeners (Category tabs & search)
 function setupEventListeners() {
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialCat = urlParams.get('category');
+  const initialSearch = urlParams.get('search');
+  if (initialCat) {
+    currentCategory = initialCat;
+  }
+
   const tabs = document.querySelectorAll('.category-tab');
   tabs.forEach(tab => {
+    if (initialCat) {
+      const tCat = tab.getAttribute('data-category') || '';
+      tab.classList.toggle('active', tCat.toLowerCase() === initialCat.toLowerCase());
+    }
     tab.addEventListener('click', () => {
       tabs.forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
@@ -648,19 +684,9 @@ function setupEventListeners() {
 
   const searchInput = document.getElementById('searchInput');
   if (searchInput) {
+    if (initialSearch) searchInput.value = initialSearch;
     searchInput.addEventListener('input', (e) => {
-      const q = e.target.value.toLowerCase().trim();
-      if (!q) {
-        renderPage();
-        return;
-      }
-      const matched = allArticles.filter(a =>
-        a.title.toLowerCase().includes(q) ||
-        (a.excerpt && a.excerpt.toLowerCase().includes(q)) ||
-        (a.content && a.content.toLowerCase().includes(q))
-      );
-      const excludedIds = renderHeroTrio(matched);
-      renderGrid(matched, excludedIds);
+      applySearchFilter(e.target.value);
     });
   }
 }

@@ -844,24 +844,24 @@ a {
 /* ARTICLE DETAIL VIEW - READER-FRIENDLY MALAYALAM TYPOGRAPHY */
 .article-container {
   max-width: 820px;
-  margin: 2rem auto 4rem;
+  margin: 0.75rem auto 2rem;
   background: #ffffff;
-  padding: 2.5rem 3rem;
+  padding: 1.5rem 2.25rem;
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
   border: 1px solid #f1f5f9;
 }
 
 .article-header {
-  margin-bottom: 0.55rem;
+  margin-bottom: 0.45rem;
 }
 
 .article-h1 {
   font-family: var(--headline-font);
   font-size: 2.35rem;
   font-weight: 800;
-  line-height: 1.45;
-  margin: 0.75rem 0 1rem;
+  line-height: 1.42;
+  margin: 0.45rem 0 0.6rem;
   color: #000000;
   letter-spacing: -0.01em;
 }
@@ -871,8 +871,8 @@ a {
   font-size: 1.18rem;
   font-weight: 500;
   color: #1e293b;
-  line-height: 1.88;
-  margin-bottom: 0.85rem;
+  line-height: 1.82;
+  margin-bottom: 0.6rem;
   padding-left: 14px;
   border-left: 3.5px solid var(--primary-red);
 }
@@ -966,7 +966,7 @@ a {
   font-size: 0.88rem;
   color: var(--text-muted);
   font-style: italic;
-  margin-bottom: 1.75rem;
+  margin-bottom: 0.9rem;
   line-height: 1.5;
 }
 
@@ -974,7 +974,7 @@ a {
 .article-content {
   font-family: var(--article-font);
   font-size: 1.02rem;
-  line-height: 1.88;
+  line-height: 1.85;
   color: #0f172a;
   letter-spacing: 0.012em;
   word-spacing: 0.03em;
@@ -982,7 +982,7 @@ a {
 }
 
 .article-content p {
-  margin-bottom: 1.45rem;
+  margin-bottom: 0.95rem;
   color: #1e293b;
 }
 
@@ -1012,7 +1012,7 @@ a {
 .article-content h2, .article-content h3 {
   font-family: var(--headline-font);
   font-weight: 800;
-  margin: 2rem 0 1rem;
+  margin: 1.25rem 0 0.6rem;
   color: #000000;
   line-height: 1.45;
 }
@@ -1020,12 +1020,12 @@ a {
 .article-content blockquote {
   border-left: 4px solid var(--primary-red);
   background: #fef2f2;
-  padding: 1.15rem 1.4rem;
-  margin: 1.75rem 0;
+  padding: 0.85rem 1.15rem;
+  margin: 1rem 0;
   border-radius: 0 8px 8px 0;
   color: #1e293b;
   font-size: 1.15rem;
-  line-height: 1.88;
+  line-height: 1.82;
   font-weight: 500;
 }
 
@@ -1033,8 +1033,8 @@ a {
   display: flex;
   gap: 10px;
   align-items: center;
-  margin: 2.5rem 0 1.5rem;
-  padding-top: 1.5rem;
+  margin: 1rem 0 0.9rem;
+  padding-top: 0.9rem;
   border-top: 1px solid var(--border-color);
 }
 
@@ -2285,8 +2285,8 @@ body.has-always-docked-bar {
    ARTICLE END: PORTAL SOCIAL MEDIA FOLLOW BOX
    ========================================================= */
 .article-social-follow {
-  margin: 2rem 0 1.5rem;
-  padding: 1.15rem 1.25rem;
+  margin: 1.25rem 0 1rem;
+  padding: 1rem 1.2rem;
   background: #f8fafc;
   border: 1px solid #e2e8f0;
   border-left: 4px solid var(--primary-red);
