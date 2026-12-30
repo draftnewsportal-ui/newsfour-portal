@@ -2369,9 +2369,17 @@ body {
   background-color: #eef2f6 !important;
 }
 
-/* Broadcast Crimson-Slate Masthead */
+/* Broadcast Blue-Red Slow Moving Masthead */
+@keyframes mastheadDrift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
 .masthead {
-  background: linear-gradient(135deg, #0b0f19 0%, #3b0509 55%, #8f0000 100%) !important;
+  background: linear-gradient(125deg, #091326 0%, #162a4d 34%, #61070f 68%, #9c0000 100%) !important;
+  background-size: 240% 240% !important;
+  animation: mastheadDrift 14s ease-in-out infinite !important;
   border-bottom: 3px solid #FFC400 !important;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.28) !important;
 }
@@ -2400,17 +2408,29 @@ body {
   color: #FFC400 !important;
 }
 
-/* Broadcast Dark Category Nav Bar */
+/* Broadcast Dark Category Nav Bar (Slimmer) */
 .nav-bar {
   background: #0f172a !important;
   border-bottom: 2px solid #B30000 !important;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
 }
 
+.nav-inner {
+  max-width: 1320px !important;
+  padding: 0 1rem !important;
+}
+
+.category-list {
+  padding: 0.3rem 0 !important;
+  gap: 0.25rem !important;
+}
+
 .category-tab {
   color: #e2e8f0 !important;
   border-bottom: 2px solid transparent !important;
   font-weight: 700 !important;
+  font-size: 0.88rem !important;
+  padding: 0.26rem 0.72rem !important;
 }
 
 .category-tab:hover {
@@ -2429,6 +2449,7 @@ body {
 .search-box {
   background: rgba(255, 255, 255, 0.1) !important;
   border-color: rgba(255, 255, 255, 0.2) !important;
+  padding: 0.22rem 0.7rem !important;
 }
 
 .search-box i {
@@ -2520,15 +2541,29 @@ body {
 }
 
 /* Bold Newsroom Cards & Section Headers */
+.site-container {
+  max-width: 1320px !important;
+  padding: 0 1rem !important;
+}
+
+.trio-bottom-row {
+  gap: 10px !important;
+}
+
 .section-header {
   border-bottom: 2px solid #0f172a !important;
 }
 
 .section-title {
-  border-left: 5px solid #dc2626 !important;
+  border-left: none !important;
+  padding-left: 0 !important;
   color: #0f172a !important;
   font-weight: 900 !important;
   letter-spacing: 0.02em;
+}
+
+.section-title::after {
+  display: none !important;
 }
 
 .trio-sub-card, .story-card {
@@ -2544,11 +2579,86 @@ body {
   box-shadow: 0 8px 20px rgba(179, 0, 0, 0.14) !important;
 }
 
+/* Remove red boxes on category labels everywhere except top nav bar */
 .category-tag {
-  background: #dc2626 !important;
-  color: #ffffff !important;
+  background: transparent !important;
+  color: #B30000 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
   font-weight: 800 !important;
   letter-spacing: 0.04em;
+}
+
+@media (max-width: 640px) {
+  .site-container {
+    padding: 0 0.25rem !important;
+  }
+  .trio-bottom-row {
+    gap: 5px !important;
+  }
+  /* Lock Breaking Box height on mobile so layout below never jumps */
+  #heroBreakingCard.trio-top-card {
+    height: 318px !important;
+    min-height: 318px !important;
+    max-height: 318px !important;
+    overflow: hidden !important;
+  }
+  #heroBreakingCard .trio-top-img-wrap {
+    display: block !important;
+    height: 145px !important;
+    min-height: 145px !important;
+    max-height: 145px !important;
+    overflow: hidden !important;
+  }
+  #heroBreakingCard .trio-top-body {
+    height: 168px !important;
+    min-height: 168px !important;
+    max-height: 168px !important;
+    padding: 0.5rem 0.7rem 0.55rem !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+  }
+  #heroBreakingCard .hero-label-row {
+    height: 22px !important;
+    min-height: 22px !important;
+    max-height: 22px !important;
+    margin-bottom: 0.2rem !important;
+    flex-wrap: nowrap !important;
+    overflow: hidden !important;
+  }
+  #heroBreakingCard .trio-top-title {
+    margin-bottom: 0.2rem !important;
+  }
+  #heroBreakingCard .trio-top-excerpt {
+    font-size: 0.84rem !important;
+    line-height: 1.38 !important;
+    height: calc(1.38em * 2) !important;
+    min-height: calc(1.38em * 2) !important;
+    max-height: calc(1.38em * 2) !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2 !important;
+    -webkit-box-orient: vertical !important;
+    overflow: hidden !important;
+    margin-bottom: 0.25rem !important;
+  }
+  #heroBreakingCard .hero-footer-row {
+    height: 24px !important;
+    min-height: 24px !important;
+    max-height: 24px !important;
+    padding-top: 0 !important;
+    margin-top: auto !important;
+    flex-shrink: 0 !important;
+  }
+  #heroBreakingCard .hero-footer-row .trio-meta {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    flex-wrap: nowrap !important;
+  }
 }
 
 .trio-top-title a:hover, .trio-sub-title a:hover, .story-card-title a:hover {
