@@ -93,6 +93,11 @@ async function loadSettings() {
     // Breaking news continuous banner
     renderBreakingTicker(data.breakingNews);
 
+    // Apply CMS-selected top banner animation (colors kept fixed)
+    if (typeof window.applyBannerAnimation === 'function') {
+      window.applyBannerAnimation(document.querySelector('.masthead'), data.bannerAnimation);
+    }
+
     // If articles already loaded, re-render to apply any saved featured stories
     if (allArticles.length > 0) {
       renderPage();

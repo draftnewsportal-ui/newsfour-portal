@@ -51,6 +51,10 @@ async function loadSettings() {
       const phoneEl = document.getElementById('footerContactPhone');
       if (phoneEl) phoneEl.textContent = data.contactPhone;
     }
+
+    if (typeof window.applyBannerAnimation === 'function') {
+      window.applyBannerAnimation(document.querySelector('.masthead'), data.bannerAnimation);
+    }
   } catch (err) {
     console.error('Error loading settings:', err);
   }

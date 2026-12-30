@@ -67,6 +67,8 @@ async function loadAdminSettings() {
     if (data.description && document.getElementById('settingDescription')) {
       document.getElementById('settingDescription').value = data.description;
     }
+
+    initBannerAnimControls(data.bannerAnimation);
   } catch (err) {
     console.error('Failed to load settings:', err);
   }
@@ -239,6 +241,75 @@ async function handleFileUpload(e) {
     }
   } catch (err) {
     alert('Error uploading image: ' + err.message);
+  }
+}
+
+// 9. Top Banner Newsroom Animation Studio Controller
+function getBannerAnimFormValues() {
+  return {
+    style: document.getElementById('bannerAnimStyle')?.value || 'world-map',
+    speed: parseFloat(document.getElementById('bannerAnimSpeed')?.value || '1.0'),
+    intensity: parseFloat(document.getElementById('bannerAnimIntensity')?.value || '1.0'),
+    direction: document.getElementById('bannerAnimDirection')?.value || 'normal'
+  };
+}
+
+function initBannerAnimControls(saved) {
+  const cfg = saved || { style: 'world-map', speed: 1.0, intensity: 1.0, direction: 'normal' };
+  const styleEl = document.getElementById('bannerAnimStyle');
+  const speedEl = document.getElementById('bannerAnimSpeed');
+  const intensityEl = document.getElementById('bannerAnimIntensity');
+  const dirEl = document.getElementById('bannerAnimDirection');
+
+  if (styleEl && cfg.style) styleEl.value = cfg.style;
+  if (speedEl && cfg.speed !== undefined) speedEl.value = String(cfg.speed);
+  if (intensityEl && cfg.intensity !== undefined) intensityEl.value = String(cfg.intensity);
+  if (dirEl && cfg.direction) dirEl.value = cfg.direction;
+
+  updateBannerAnimPreview();
+}
+
+function updateBannerAnimPreview() {
+  const vals = getBannerAnimFormValues();
+  const speedLabel = document.getElementById('bannerAnimSpeedVal');
+  const intensityLabel = document.getElementById('bannerAnimIntensityVal');
+  if (speedLabel) speedLabel.textContent = `${vals.speed.toFixed(1)}x`;
+  if (intensityLabel) intensityLabel.textContent = `${Math.round(vals.intensity * 100)}%`;
+
+  const previewEl = document.getElementById('bannerAnimPreview');
+  if (previewEl && typeof window.applyBannerAnimation === 'function') {
+    window.applyBannerAnimation(previewEl, vals);
+  }
+}
+
+async function saveBannerAnimation() {
+  const bannerAnimation = getBannerAnimFormValues();
+  const statusEl = document.getElementById('bannerAnimSaveStatus');
+
+  if (statusEl) {
+    statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving animation...';
+  }
+
+  try {
+    const res = await cmsFetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bannerAnimation })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      savedAdminSettings = data.settings;
+      if (statusEl) {
+        statusEl.innerHTML = '<span style="color:#16a34a; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Top banner animation saved & live!</span>';
+      }
+      showNotice('Banner animation updated successfully!', '/');
+    } else if (statusEl) {
+      statusEl.innerHTML = '<span style="color:#dc2626; font-weight:700;">Failed to save banner animation.</span>';
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.innerHTML = '<span style="color:#dc2626; font-weight:700;">Error saving: ' + err.message + '</span>';
+    }
   }
 }
 
@@ -838,6 +909,75 @@ async function handleBreakingFileUpload(event) {
     }
   } catch (err) {
     alert('Error uploading image: ' + err.message);
+  }
+}
+
+// 9. Top Banner Newsroom Animation Studio Controller
+function getBannerAnimFormValues() {
+  return {
+    style: document.getElementById('bannerAnimStyle')?.value || 'world-map',
+    speed: parseFloat(document.getElementById('bannerAnimSpeed')?.value || '1.0'),
+    intensity: parseFloat(document.getElementById('bannerAnimIntensity')?.value || '1.0'),
+    direction: document.getElementById('bannerAnimDirection')?.value || 'normal'
+  };
+}
+
+function initBannerAnimControls(saved) {
+  const cfg = saved || { style: 'world-map', speed: 1.0, intensity: 1.0, direction: 'normal' };
+  const styleEl = document.getElementById('bannerAnimStyle');
+  const speedEl = document.getElementById('bannerAnimSpeed');
+  const intensityEl = document.getElementById('bannerAnimIntensity');
+  const dirEl = document.getElementById('bannerAnimDirection');
+
+  if (styleEl && cfg.style) styleEl.value = cfg.style;
+  if (speedEl && cfg.speed !== undefined) speedEl.value = String(cfg.speed);
+  if (intensityEl && cfg.intensity !== undefined) intensityEl.value = String(cfg.intensity);
+  if (dirEl && cfg.direction) dirEl.value = cfg.direction;
+
+  updateBannerAnimPreview();
+}
+
+function updateBannerAnimPreview() {
+  const vals = getBannerAnimFormValues();
+  const speedLabel = document.getElementById('bannerAnimSpeedVal');
+  const intensityLabel = document.getElementById('bannerAnimIntensityVal');
+  if (speedLabel) speedLabel.textContent = `${vals.speed.toFixed(1)}x`;
+  if (intensityLabel) intensityLabel.textContent = `${Math.round(vals.intensity * 100)}%`;
+
+  const previewEl = document.getElementById('bannerAnimPreview');
+  if (previewEl && typeof window.applyBannerAnimation === 'function') {
+    window.applyBannerAnimation(previewEl, vals);
+  }
+}
+
+async function saveBannerAnimation() {
+  const bannerAnimation = getBannerAnimFormValues();
+  const statusEl = document.getElementById('bannerAnimSaveStatus');
+
+  if (statusEl) {
+    statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving animation...';
+  }
+
+  try {
+    const res = await cmsFetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bannerAnimation })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      savedAdminSettings = data.settings;
+      if (statusEl) {
+        statusEl.innerHTML = '<span style="color:#16a34a; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Top banner animation saved & live!</span>';
+      }
+      showNotice('Banner animation updated successfully!', '/');
+    } else if (statusEl) {
+      statusEl.innerHTML = '<span style="color:#dc2626; font-weight:700;">Failed to save banner animation.</span>';
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.innerHTML = '<span style="color:#dc2626; font-weight:700;">Error saving: ' + err.message + '</span>';
+    }
   }
 }
 
