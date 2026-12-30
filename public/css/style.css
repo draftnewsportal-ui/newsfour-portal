@@ -2272,3 +2272,82 @@ body.has-always-docked-bar {
   }
 }
 
+/* =========================================================
+   ARTICLE END: PORTAL SOCIAL MEDIA FOLLOW BOX
+   ========================================================= */
+.article-social-follow {
+  margin: 2rem 0 1.5rem;
+  padding: 1.15rem 1.25rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid var(--primary-red);
+  border-radius: 8px;
+}
+
+.social-follow-text {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.55;
+  margin-bottom: 0.85rem;
+}
+
+.social-follow-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.social-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.52rem 1.05rem;
+  border-radius: 6px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: #ffffff;
+  transition: transform 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.social-pill:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+}
+
+.social-fb {
+  background: #1877f2;
+}
+
+.social-ig {
+  background: linear-gradient(135deg, #f58529 0%, #dd2a7b 55%, #8134af 100%);
+}
+
+.social-yt {
+  background: #ff0000;
+}
+
+@media (max-width: 640px) {
+  .article-social-follow {
+    padding: 0.95rem 1rem;
+    margin: 1.5rem 0 1.25rem;
+  }
+  .social-follow-text {
+    font-size: 0.9rem;
+  }
+  .social-follow-links {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .social-pill {
+    justify-content: center;
+    padding: 0.55rem 0.5rem;
+    font-size: 0.8rem;
+    gap: 5px;
+  }
+}
+
