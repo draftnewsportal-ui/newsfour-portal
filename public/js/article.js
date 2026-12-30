@@ -269,7 +269,12 @@ function renderArticle(art) {
     t.classList.toggle('active', tabCat.toLowerCase() === segmentName.toLowerCase());
   });
   document.getElementById('articleTitle').textContent = art.title;
-  document.getElementById('articleExcerpt').textContent = art.excerpt || '';
+  const excerptEl = document.getElementById('articleExcerpt');
+  if (excerptEl) {
+    const excerptText = (art.excerpt || '').trim();
+    excerptEl.textContent = excerptText;
+    excerptEl.style.display = excerptText ? 'block' : 'none';
+  }
   document.getElementById('articleAuthor').textContent = art.author || 'Reporter';
 
   // Initials for avatar

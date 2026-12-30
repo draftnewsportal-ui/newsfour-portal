@@ -334,6 +334,7 @@ async function handlePublishStory(e) {
   const isEditing = Boolean(editId);
 
   const title = document.getElementById('storyTitle').value.trim();
+  const excerpt = document.getElementById('storyExcerpt')?.value.trim() || '';
   const category = document.getElementById('storyCategory').value;
   const author = document.getElementById('storyAuthor').value.trim();
   const imageUrl = document.getElementById('storyImageUrl').value.trim();
@@ -360,6 +361,7 @@ async function handlePublishStory(e) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title,
+        excerpt,
         category,
         author,
         imageUrl,
@@ -409,6 +411,9 @@ function startEditStory(id) {
 
   document.getElementById('editingArticleId').value = art.id;
   document.getElementById('storyTitle').value = art.title || '';
+  if (document.getElementById('storyExcerpt')) {
+    document.getElementById('storyExcerpt').value = art.excerpt || '';
+  }
   
   if (art.category) {
     const catSelect = document.getElementById('storyCategory');
@@ -460,6 +465,9 @@ function startEditStory(id) {
 function cancelEditStory() {
   document.getElementById('editingArticleId').value = '';
   document.getElementById('storyTitle').value = '';
+  if (document.getElementById('storyExcerpt')) {
+    document.getElementById('storyExcerpt').value = '';
+  }
   document.getElementById('storyContent').value = '';
   document.getElementById('storyImageUrl').value = '';
   document.getElementById('storyImageCaption').value = '';
