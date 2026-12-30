@@ -15,7 +15,7 @@ function setupArticleNavBar() {
   tabs.forEach(tab => {
     tab.addEventListener('click', () => {
       const cat = tab.getAttribute('data-category') || 'All';
-      window.location.href = cat === 'All' ? '/' : `/?category=${encodeURIComponent(cat)}`;
+      window.location.href = (cat === 'All' || cat === 'Home') ? '/' : `/?category=${encodeURIComponent(cat)}`;
     });
   });
 
