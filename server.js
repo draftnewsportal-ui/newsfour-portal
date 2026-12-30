@@ -179,6 +179,79 @@ app.get(['/admin', '/admin.html'], requireAuthPage, (req, res) => {
   res.sendFile('admin.html', { root: privateDir });
 });
 
+function escapeHtmlMeta(str) {
+  if (!str) return '';
+  return String(str)
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// Serve article.html with dynamic Open Graph meta tags for WhatsApp/Social link previews
+app.get(['/article', '/article.html'], (req, res) => {
+  const articlePath = path.join(__dirname, 'public', 'article.html');
+  fs.readFile(articlePath, 'utf8', (err, html) => {
+    if (err) {
+      return res.status(500).send('Error loading article page');
+    }
+
+    const articleId = req.query.id ? String(req.query.id).trim() : '';
+    const articles = readJson(articlesFile, defaultArticles);
+    const article = articleId ? articles.find(a => a.id === articleId) : null;
+
+    const rawProto = req.headers['x-forwarded-proto'];
+    const proto = (rawProto ? String(rawProto).split(',')[0].trim() : req.protocol) || 'https';
+    const rawHost = req.headers['x-forwarded-host'];
+    const host = (rawHost ? String(rawHost).split(',')[0].trim() : req.get('host')) || 'newsfour-portal.onrender.com';
+    const origin = `${proto}://${host}`;
+
+    let ogTitle = "NEWSFOUR • NEWSഫോർ | The People's Newsroom";
+    let ogDesc = 'സ്വതന്ത്രവും നിഷ്പക്ഷവുമായ ജനകീയ മാധ്യമപ്രവർത്തനം. വാർത്തകൾ വേഗത്തിലും കൃത്യതയിലും ജനങ്ങളിലേക്ക് എത്തിക്കുന്നു.';
+    let ogImage = `${origin}/images/logo.png`;
+    let ogUrl = article ? `${origin}/article.html?id=${encodeURIComponent(article.id)}` : `${origin}${req.originalUrl}`;
+
+    if (article) {
+      ogTitle = `${article.title} | NEWSFOUR • NEWSഫോർ`;
+      const fallbackDesc = (article.content || '').replace(/[#>*_`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 180);
+      ogDesc = (article.excerpt || fallbackDesc || ogDesc).trim();
+
+      if (article.imageUrl) {
+        const img = String(article.imageUrl).trim();
+        if (/^https?:\/\//i.test(img)) {
+          ogImage = img;
+        } else if (img.startsWith('/')) {
+          ogImage = `${origin}${img}`;
+        } else {
+          ogImage = `${origin}/${img}`;
+        }
+      }
+    }
+
+    const metaTags = [
+      `<title>${escapeHtmlMeta(ogTitle)}</title>`,
+      `<meta name="description" content="${escapeHtmlMeta(ogDesc)}">`,
+      `<meta property="og:type" content="${article ? 'article' : 'website'}">`,
+      `<meta property="og:site_name" content="NEWSFOUR • NEWSഫോർ">`,
+      `<meta property="og:title" content="${escapeHtmlMeta(ogTitle)}">`,
+      `<meta property="og:description" content="${escapeHtmlMeta(ogDesc)}">`,
+      `<meta property="og:image" content="${escapeHtmlMeta(ogImage)}">`,
+      `<meta property="og:url" content="${escapeHtmlMeta(ogUrl)}">`,
+      `<meta name="twitter:card" content="summary_large_image">`,
+      `<meta name="twitter:title" content="${escapeHtmlMeta(ogTitle)}">`,
+      `<meta name="twitter:description" content="${escapeHtmlMeta(ogDesc)}">`,
+      `<meta name="twitter:image" content="${escapeHtmlMeta(ogImage)}">`
+    ].join('\n  ');
+
+    const finalHtml = html.replace(/<title>[\s\S]*?<\/title>/i, metaTags);
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.send(finalHtml);
+  });
+});
+
 // Serve public static assets
 app.use(express.static(path.join(__dirname, 'public')));
 
