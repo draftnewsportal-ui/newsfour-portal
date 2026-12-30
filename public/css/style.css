@@ -2465,7 +2465,7 @@ body {
 /* Broadcast Dark Category Nav Bar (Slimmer) */
 .nav-bar {
   background: #0f172a !important;
-  border-bottom: 2px solid #B30000 !important;
+  border-bottom: none !important;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
 }
 
