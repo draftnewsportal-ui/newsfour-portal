@@ -2389,9 +2389,9 @@ body {
 .masthead {
   position: relative !important;
   overflow: hidden !important;
-  background: linear-gradient(125deg, #07142b 0%, #163266 36%, #730912 68%, #b30000 100%) !important;
-  background-size: 240% 240% !important;
-  animation: mastheadDrift 14s ease-in-out infinite !important;
+  background: linear-gradient(125deg, #07142b 0%, #1d4ed8 34%, #8f0b14 66%, #dc2626 100%) !important;
+  background-size: 220% 220% !important;
+  animation: mastheadDrift 7.5s ease-in-out infinite !important;
   border-bottom: 3px solid #FFC400 !important;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.28) !important;
 }
@@ -2402,12 +2402,12 @@ body {
   inset: 0 -60px;
   background: repeating-linear-gradient(
     -45deg,
-    rgba(255, 255, 255, 0.035) 0px,
-    rgba(255, 255, 255, 0.035) 14px,
+    rgba(255, 255, 255, 0.06) 0px,
+    rgba(255, 255, 255, 0.06) 14px,
     transparent 14px,
     transparent 28px
   );
-  animation: mastheadStripesDrift 8s linear infinite;
+  animation: mastheadStripesDrift 4.5s linear infinite;
   pointer-events: none;
   z-index: 1;
 }
@@ -2421,14 +2421,14 @@ body {
   width: 65%;
   background: linear-gradient(
     105deg,
-    transparent 20%,
-    rgba(59, 130, 246, 0.14) 38%,
-    rgba(255, 196, 0, 0.11) 48%,
-    rgba(255, 255, 255, 0.15) 51%,
-    rgba(220, 38, 38, 0.14) 58%,
-    transparent 78%
+    transparent 18%,
+    rgba(59, 130, 246, 0.22) 36%,
+    rgba(255, 196, 0, 0.18) 47%,
+    rgba(255, 255, 255, 0.24) 51%,
+    rgba(220, 38, 38, 0.22) 59%,
+    transparent 80%
   );
-  animation: mastheadLightSweep 10s ease-in-out infinite;
+  animation: mastheadLightSweep 5.5s ease-in-out infinite;
   pointer-events: none;
   z-index: 1;
 }
@@ -2705,6 +2705,9 @@ body {
   }
   .section-header {
     margin-bottom: 0.7rem !important;
+  }
+  .hero-arrows {
+    display: none !important;
   }
   /* Lock Breaking Box height on mobile so layout below never jumps */
   #heroBreakingCard.trio-top-card {

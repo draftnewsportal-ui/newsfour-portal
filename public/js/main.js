@@ -536,6 +536,45 @@ function renderHeroTrio(articles) {
   if (card) {
     card.onmouseenter = stopHeroCarousel;
     card.onmouseleave = startHeroCarousel;
+
+    // Mobile touch-and-hold pause + horizontal swipe navigation
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let suppressNextClick = false;
+
+    card.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 0) {
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }
+      suppressNextClick = false;
+      stopHeroCarousel();
+    }, { passive: true });
+
+    card.addEventListener('touchend', (e) => {
+      if (e.changedTouches && e.changedTouches.length > 0) {
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          suppressNextClick = true;
+          advanceHeroSlide(dx < 0 ? 1 : -1, false);
+        }
+      }
+      startHeroCarousel();
+    }, { passive: true });
+
+    card.addEventListener('touchcancel', () => {
+      suppressNextClick = false;
+      startHeroCarousel();
+    }, { passive: true });
+
+    card.addEventListener('click', (e) => {
+      if (suppressNextClick) {
+        e.preventDefault();
+        e.stopPropagation();
+        suppressNextClick = false;
+      }
+    }, true);
   }
 
   const dock = document.getElementById('dockedBreakingBar');
