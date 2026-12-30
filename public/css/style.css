@@ -2408,7 +2408,8 @@ body {
   position: relative !important;
   overflow: hidden !important;
   background: linear-gradient(125deg, #07142b 0%, #163266 36%, #730912 68%, #b30000 100%) !important;
-  background-size: 100% 100% !important;
+  background-size: 240% 240% !important;
+  background-position: 20% 50% !important;
   animation: none !important;
   border-bottom: 3px solid #FFC400 !important;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.28) !important;
