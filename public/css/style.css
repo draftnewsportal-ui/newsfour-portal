@@ -2465,13 +2465,23 @@ body {
 /* Broadcast Dark Category Nav Bar (Slimmer) */
 .nav-bar {
   background: #0f172a !important;
-  border-bottom: none !important;
+  border-bottom: 2px solid #B30000 !important;
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.18) !important;
 }
 
 .nav-inner {
   max-width: 1320px !important;
   padding: 0 1rem !important;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nav-inner::-webkit-scrollbar,
+.category-list::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .category-list {
