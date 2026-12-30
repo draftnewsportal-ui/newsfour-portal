@@ -2369,29 +2369,47 @@ body {
   background-color: #eef2f6 !important;
 }
 
-/* Broadcast Blue-Red Slow Moving Masthead with Breaking-News Studio Animation */
-@keyframes mastheadDrift {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
+/* Option 2: Broadcast Signal Radar Rings + Smooth Gold Bottom Line Glint (Colors Fixed) */
+@keyframes mastheadRadarPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.65);
+    opacity: 0;
+  }
+  22% {
+    opacity: 0.85;
+  }
+  80% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.45);
+    opacity: 0;
+  }
 }
 
-@keyframes mastheadStripesDrift {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(56px); }
-}
-
-@keyframes mastheadLightSweep {
-  0% { transform: translateX(-110%); }
-  100% { transform: translateX(110%); }
+@keyframes mastheadGoldGlint {
+  0% {
+    transform: translateX(-140%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(480%);
+    opacity: 0;
+  }
 }
 
 .masthead {
   position: relative !important;
   overflow: hidden !important;
   background: linear-gradient(125deg, #07142b 0%, #163266 36%, #730912 68%, #b30000 100%) !important;
-  background-size: 240% 240% !important;
-  animation: mastheadDrift 7.5s ease-in-out infinite !important;
+  background-size: 100% 100% !important;
+  animation: none !important;
   border-bottom: 3px solid #FFC400 !important;
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.28) !important;
 }
@@ -2399,15 +2417,22 @@ body {
 .masthead::before {
   content: '';
   position: absolute;
-  inset: 0 -60px;
-  background: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.06) 0px,
-    rgba(255, 255, 255, 0.06) 14px,
-    transparent 14px,
-    transparent 28px
+  left: 50%;
+  top: 46%;
+  width: 680px;
+  height: 680px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(
+    circle at center,
+    transparent 0px,
+    transparent 44px,
+    rgba(255, 255, 255, 0.08) 44px,
+    rgba(255, 255, 255, 0.08) 45.5px
   );
-  animation: mastheadStripesDrift 4.5s linear infinite;
+  -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 45%, transparent 72%);
+  mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.45) 45%, transparent 72%);
+  animation: mastheadRadarPulse 7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
   pointer-events: none;
   z-index: 1;
 }
@@ -2415,22 +2440,16 @@ body {
 .masthead::after {
   content: '';
   position: absolute;
-  top: 0;
-  bottom: 0;
   left: 0;
-  width: 65%;
-  background: linear-gradient(
-    105deg,
-    transparent 18%,
-    rgba(59, 130, 246, 0.22) 36%,
-    rgba(255, 196, 0, 0.18) 47%,
-    rgba(255, 255, 255, 0.24) 51%,
-    rgba(220, 38, 38, 0.22) 59%,
-    transparent 80%
-  );
-  animation: mastheadLightSweep 5.5s ease-in-out infinite;
+  bottom: 0;
+  width: 26%;
+  height: 2.5px;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 235, 130, 0.95) 50%, transparent 100%);
+  box-shadow: 0 0 12px rgba(255, 196, 0, 0.85);
+  animation: mastheadGoldGlint 5.5s ease-in-out infinite;
+  will-change: transform, opacity;
   pointer-events: none;
-  z-index: 1;
+  z-index: 3;
 }
 
 .masthead-inner {
