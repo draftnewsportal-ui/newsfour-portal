@@ -1771,6 +1771,11 @@ html {
   transform: translateX(-28px);
 }
 
+.hero-slide-stage.hero-sliding-out-right {
+  opacity: 0;
+  transform: translateX(28px);
+}
+
 @keyframes heroSlideInRight {
   from {
     opacity: 0;
@@ -1782,8 +1787,23 @@ html {
   }
 }
 
+@keyframes heroSlideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .hero-slide-in {
   animation: heroSlideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-slide-in-left {
+  animation: heroSlideInLeft 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hero-label-row {

@@ -273,20 +273,21 @@ function startHeroCarousel() {
 
 function advanceHeroSlide(dirOrIdx, isExact = false) {
   if (heroSlides.length <= 1) return;
+  const goingBack = isExact ? dirOrIdx < heroIndex : dirOrIdx < 0;
   const stage = document.getElementById('heroSlideStage');
   if (stage) {
-    stage.classList.add('hero-sliding-out');
+    stage.classList.add(goingBack ? 'hero-sliding-out-right' : 'hero-sliding-out');
   }
   setTimeout(() => {
     heroIndex = isExact
       ? dirOrIdx
       : (heroIndex + dirOrIdx + heroSlides.length) % heroSlides.length;
-    renderActiveHeroSlide();
+    renderActiveHeroSlide(goingBack ? 'left' : 'right');
     renderDockedBreakingBar();
   }, 160);
 }
 
-function renderActiveHeroSlide() {
+function renderActiveHeroSlide(enterFrom = 'right') {
   const card = document.getElementById('heroBreakingCard');
   if (!card || heroSlides.length === 0) return;
 
@@ -314,9 +315,10 @@ function renderActiveHeroSlide() {
   const labelHtml = isBreakingActive
     ? `<span class="hero-breaking-label"><span class="radar-dot"></span> BREAKING</span>`
     : '';
+  const slideAnimClass = enterFrom === 'left' ? 'hero-slide-in-left' : 'hero-slide-in';
 
   card.innerHTML = `
-    <div id="heroSlideStage" class="hero-slide-stage hero-slide-in">
+    <div id="heroSlideStage" class="hero-slide-stage ${slideAnimClass}">
       <a href="${escapeHtml(storyHref)}" class="trio-top-img-wrap">
         <img src="${escapeHtml(story.imageUrl || fallbackImg)}" alt="${escapeHtml(story.title)}" loading="lazy" onerror="this.onerror=null;this.src='${fallbackImg}';">
       </a>
