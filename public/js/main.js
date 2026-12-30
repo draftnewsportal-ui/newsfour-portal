@@ -475,7 +475,7 @@ function renderHeroTrio(articles) {
   heroIndex = 0;
 
   // 2. Pick up to 4 Bottom Sub-Stories from CMS (3 shown on mobile, 4 on desktop)
-  const usedIds = [topStory.id];
+  const usedIds = cmsSlides.length > 0 ? [] : [topStory.id];
   const bottomStories = [];
 
   const savedBottomIds = [
@@ -494,11 +494,13 @@ function renderHeroTrio(articles) {
     }
   }
 
+  const autoSkipIds = new Set([...usedIds, ...heroSlides.map(s => s.id).filter(Boolean)]);
   for (const art of articles) {
     if (bottomStories.length >= 4) break;
-    if (!usedIds.includes(art.id)) {
+    if (!autoSkipIds.has(art.id)) {
       bottomStories.push(art);
       usedIds.push(art.id);
+      autoSkipIds.add(art.id);
     }
   }
 

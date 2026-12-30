@@ -596,36 +596,27 @@ function toggleQrCode() {
   box.style.display = box.style.display === 'none' ? 'block' : 'none';
 }
 
-// 7. Front Page First Look (1 Top Lead + 4 Bottom Boxes) Controller
+// 7. Front Page Bottom Boxes (4 Bottom Stories) Controller
 function populateFeaturedStoriesDropdowns(articles, featuredStories) {
-  const selectTop = document.getElementById('selectFeaturedTop');
   const selectB1 = document.getElementById('selectFeaturedBottom1');
   const selectB2 = document.getElementById('selectFeaturedBottom2');
   const selectB3 = document.getElementById('selectFeaturedBottom3');
   const selectB4 = document.getElementById('selectFeaturedBottom4');
 
-  if (!selectTop || !selectB1 || !selectB2 || !selectB3 || !selectB4) return;
+  if (!selectB1 || !selectB2 || !selectB3 || !selectB4) return;
 
   const buildOptions = (placeholder) => {
     return `<option value="">${placeholder}</option>` +
       articles.map(a => `<option value="${a.id}">[${escapeHtml(formatSegmentName(a.category))}] ${escapeHtml(a.title)}</option>`).join('');
   };
 
-  selectTop.innerHTML = buildOptions('-- Choose Top Main Story --');
   selectB1.innerHTML = buildOptions('-- Choose Bottom Box 1 --');
   selectB2.innerHTML = buildOptions('-- Choose Bottom Box 2 --');
   selectB3.innerHTML = buildOptions('-- Choose Bottom Box 3 --');
   selectB4.innerHTML = buildOptions('-- Choose Bottom Box 4 --');
 
   const feat = featuredStories || {};
-  if (feat.topId) {
-    selectTop.value = feat.topId;
-  } else if (articles.length > 0) {
-    const lead = articles.find(a => a.isLead) || articles[0];
-    selectTop.value = lead.id;
-  }
-
-  const used = [selectTop.value];
+  const used = [];
   const pickNext = (savedVal, el) => {
     if (savedVal && articles.some(a => a.id === savedVal)) {
       el.value = savedVal;
@@ -648,7 +639,6 @@ function populateFeaturedStoriesDropdowns(articles, featuredStories) {
 }
 
 function updateFeaturedPreview() {
-  const topId = document.getElementById('selectFeaturedTop')?.value;
   const b1Id = document.getElementById('selectFeaturedBottom1')?.value;
   const b2Id = document.getElementById('selectFeaturedBottom2')?.value;
   const b3Id = document.getElementById('selectFeaturedBottom3')?.value;
@@ -663,7 +653,6 @@ function updateFeaturedPreview() {
       : `<span style="color:#9ca3af;">${label}: None selected</span>`;
   };
 
-  setBox('previewTopBox', topId, 'Top Main Story');
   setBox('previewBottom1Box', b1Id, 'Box 1');
   setBox('previewBottom2Box', b2Id, 'Box 2');
   setBox('previewBottom3Box', b3Id, 'Box 3');
@@ -671,17 +660,11 @@ function updateFeaturedPreview() {
 }
 
 async function saveFeaturedTopStories() {
-  const topId = document.getElementById('selectFeaturedTop')?.value;
   const bottom1Id = document.getElementById('selectFeaturedBottom1')?.value || '';
   const bottom2Id = document.getElementById('selectFeaturedBottom2')?.value || '';
   const bottom3Id = document.getElementById('selectFeaturedBottom3')?.value || '';
   const bottom4Id = document.getElementById('selectFeaturedBottom4')?.value || '';
   const statusEl = document.getElementById('featuredSaveStatus');
-
-  if (!topId) {
-    alert('Please select at least the Top Main Story.');
-    return;
-  }
 
   if (statusEl) {
     statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving changes...';
@@ -693,7 +676,6 @@ async function saveFeaturedTopStories() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         featuredStories: {
-          topId,
           bottom1Id,
           bottom2Id,
           bottom3Id,
