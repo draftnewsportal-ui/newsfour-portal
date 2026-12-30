@@ -35,22 +35,25 @@ function formatSegmentName(cat) {
   const map = {
     'കേരളം': 'KERALA',
     'ക്രൈം': 'CRIME',
+    'പ്രാദേശികം': 'LOCAL',
+    'ലോക്കൽ': 'LOCAL',
+    'ദേശീയം': 'NATIONAL',
     'കായികം': 'SPORTS',
     'ബിസിനസ്': 'BUSINESS',
     'വിനോദം': 'ENTERTAINMENT',
     'സിനിമ': 'ENTERTAINMENT',
     'പ്രവാസം': 'GULF',
-    'ദേശീയം': 'NATIONAL',
     'ജീവിതശൈലി': 'LIFESTYLE',
     'വാർത്തകൾ': 'NEWS',
     'kerala': 'KERALA',
     'crime': 'CRIME',
+    'local': 'LOCAL',
+    'national': 'NATIONAL',
     'sports': 'SPORTS',
     'business': 'BUSINESS',
     'entertainment': 'ENTERTAINMENT',
     'cinema': 'ENTERTAINMENT',
-    'gulf': 'GULF',
-    'national': 'NATIONAL'
+    'gulf': 'GULF'
   };
   return map[c] || c.toUpperCase();
 }
