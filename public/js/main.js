@@ -58,7 +58,7 @@ function formatSegmentName(cat) {
 // 1. Load Settings (Breaking News Ticker & Portal Name & Featured Stories)
 async function loadSettings() {
   try {
-    const res = await fetch('/api/settings');
+    const res = await fetch('/api/settings', { cache: 'no-store' });
     const data = await res.json();
     portalSettings = data || {};
 
@@ -90,13 +90,13 @@ async function loadSettings() {
       if (phoneEl) phoneEl.textContent = data.contactPhone;
     }
 
-    // Breaking news continuous banner
-    renderBreakingTicker(data.breakingNews);
-
     // Apply CMS-selected top banner animation (colors kept fixed)
     if (typeof window.applyBannerAnimation === 'function') {
       window.applyBannerAnimation(document.querySelector('.masthead'), data.bannerAnimation);
     }
+
+    // Breaking news continuous banner (safe no-op if legacy #breakingBar is absent)
+    renderBreakingTicker(data.breakingNews);
 
     // If articles already loaded, re-render to apply any saved featured stories
     if (allArticles.length > 0) {
@@ -111,6 +111,7 @@ let breakingSlideTimer = null;
 
 function renderBreakingTicker(breakingData) {
   const bar = document.getElementById('breakingBar');
+  if (!bar) return;
   const group1 = document.getElementById('breakingGroup1');
   const group2 = document.getElementById('breakingGroup2');
 

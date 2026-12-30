@@ -28,7 +28,7 @@ function displayTodayDate() {
 
 async function loadSettings() {
   try {
-    const res = await fetch('/api/settings');
+    const res = await fetch('/api/settings', { cache: 'no-store' });
     const data = await res.json();
     renderBreakingTicker(data.breakingNews);
 
