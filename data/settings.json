@@ -9,26 +9,37 @@
     "enabled": true,
     "items": [
       {
-        "id": "brk-1",
-        "text": "പെരുമ്പാവൂരിൽ വാക്കുതർക്കം: മൂന്നു പേര്‍ക്ക് കുത്തേറ്റു; അസം സ്വദേശികളായ നാലുപേർ അറസ്റ്റിൽ",
-        "link": "/article.html?id=art-002"
+        "id": "brk-1798823376059",
+        "text": "കശ്മീർ മഞ്ഞിടിച്ചിൽ: മരണസംഖ്യ 72 ആയി",
+        "link": "/article.html?id=art-787480f0",
+        "imageUrl": "/uploads/1798823284486-b34da6e39b0c2a45.jpg"
       },
       {
-        "id": "brk-2",
-        "text": "കൊച്ചി മെട്രോ രണ്ടാം ഘട്ട നിർമ്മാണത്തിന് തുടക്കമായി; കാക്കനാട് റൂട്ടിൽ സർവീസ് 2027 ഓടെ",
-        "link": "/article.html?id=art-001"
+        "id": "brk-1798823391218",
+        "text": "ഖമനയിയുടെ രഹസ്യ പദ്ധതി കോഡ് 110 പുറത്ത്",
+        "link": "/article.html?id=art-2f979c19",
+        "imageUrl": "/uploads/1798822822575-d39e97e3d912c3f2.jpg"
       },
       {
-        "id": "brk-3",
-        "text": "സന്തോഷ് ട്രോഫി: കേരളം സെമി ഫൈനലിൽ; അവസാന നിമിഷം നേടിയ ഗോളിൽ ആവേശ വിജയം",
-        "link": "/article.html?id=art-003"
+        "id": "brk-1798823396365",
+        "text": "സഞ്ജു സാംസണെ ഒഴിവാക്കി ബിസിസിഐ വിഡിയോ",
+        "link": "/article.html?id=art-10206e8c",
+        "imageUrl": "/uploads/1798822716542-00c0378356bd93b6.jpg"
       }
     ],
-    "updatedAt": "2026-10-24T16:53:22.059Z"
+    "updatedAt": "2027-01-01T17:10:22.024Z"
   },
   "featuredStories": {
-    "topId": "art-7b32ebe3",
-    "bottomLeftId": "art-001",
-    "bottomRightId": "art-003"
+    "bottom1Id": "art-f9637e5e",
+    "bottom2Id": "art-787480f0",
+    "bottom3Id": "art-de8d71cc",
+    "bottom4Id": "art-76c911a6",
+    "bottomLeftId": "art-f9637e5e",
+    "bottomRightId": "art-787480f0"
+  },
+  "bannerAnimation": {
+    "style": "world-map",
+    "speed": 1,
+    "intensity": 1
   }
 }
