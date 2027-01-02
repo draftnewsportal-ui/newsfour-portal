@@ -809,7 +809,39 @@ app.post('/api/settings', requireAuthApi, (req, res) => {
   });
 });
 
-// 3. Get Articles (with filters)
+function recordHourlyView(article, nowMs = Date.now()) {
+  if (!article || typeof article !== 'object') return;
+  if (!article.viewsByHour || typeof article.viewsByHour !== 'object') {
+    article.viewsByHour = {};
+  }
+  const hourKey = new Date(nowMs).toISOString().slice(0, 13);
+  article.viewsByHour[hourKey] = (Number(article.viewsByHour[hourKey]) || 0) + 1;
+
+  // Prune buckets older than 48 hours to keep storage compact
+  const pruneBefore = nowMs - 48 * 3600 * 1000;
+  for (const key of Object.keys(article.viewsByHour)) {
+    const ts = Date.parse(`${key}:00:00.000Z`);
+    if (Number.isNaN(ts) || ts < pruneBefore) {
+      delete article.viewsByHour[key];
+    }
+  }
+}
+
+function computeViews24h(article, nowMs = Date.now()) {
+  const buckets = article?.viewsByHour;
+  if (!buckets || typeof buckets !== 'object') return 0;
+  const cutoff = nowMs - 24 * 3600 * 1000;
+  let total = 0;
+  for (const [key, count] of Object.entries(buckets)) {
+    const ts = Date.parse(`${key}:00:00.000Z`);
+    if (!Number.isNaN(ts) && ts >= cutoff && ts <= nowMs + 3600 * 1000) {
+      total += Number(count) || 0;
+    }
+  }
+  return total;
+}
+
+// 3. Get Articles (with filters + rolling 24h read count)
 app.get('/api/articles', (req, res) => {
   const articles = readJson(articlesFile, defaultArticles);
   const { category, search, breaking, lead } = req.query;
@@ -837,10 +869,15 @@ app.get('/api/articles', (req, res) => {
     );
   }
 
-  // Sort by publishedAt descending
+  // Sort by publishedAt descending and enrich with rolling 24h reads
   filtered.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+  const nowMs = Date.now();
+  const enriched = filtered.map(a => ({
+    ...a,
+    views24h: computeViews24h(a, nowMs)
+  }));
 
-  res.json(filtered);
+  res.json(enriched);
 });
 
 // 4. Get Single Article by ID & increment view count (with session deduplication)
@@ -856,10 +893,14 @@ app.get('/api/articles/:id', (req, res) => {
   const isBypassed = req.query.noview === '1' || req.query.noview === 'true';
   if (!isBypassed) {
     article.views = (article.views || 0) + 1;
+    recordHourlyView(article);
     writeJson(articlesFile, articles);
   }
 
-  res.json(article);
+  res.json({
+    ...article,
+    views24h: computeViews24h(article)
+  });
 });
 
 // 5. Create / Publish New Article (Post & Publish) - PROTECTED
