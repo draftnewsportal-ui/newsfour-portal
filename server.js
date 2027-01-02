@@ -4,6 +4,8 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const crypto = require('crypto');
+const dns = require('dns').promises;
+const net = require('net');
 const { Pool } = require('pg');
 
 const app = express();
@@ -1094,6 +1096,504 @@ app.post('/api/upload', requireAuthApi, upload.single('image'), async (req, res)
     }
   }
   res.json({ success: true, url: fileUrl });
+});
+
+// --- 8. STANDALONE CMS HELPERS: URL EXTRACTOR & 5-PHOTO FINDER (PROTECTED) ---
+function isPrivateIpAddr(ip) {
+  if (net.isIPv4(ip)) {
+    const p = ip.split('.').map(Number);
+    if (p[0] === 10 || p[0] === 127 || p[0] === 0) return true;
+    if (p[0] === 169 && p[1] === 254) return true;
+    if (p[0] === 172 && p[1] >= 16 && p[1] <= 31) return true;
+    if (p[0] === 192 && p[1] === 168) return true;
+    if (p[0] === 100 && p[1] >= 64 && p[1] <= 127) return true;
+    return false;
+  }
+  if (net.isIPv6(ip)) {
+    const lower = ip.toLowerCase();
+    return lower === '::1' || lower === '::' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80:');
+  }
+  return true;
+}
+
+async function assertSafePublicHttpUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(String(rawUrl || '').trim());
+  } catch {
+    throw new Error('ദയവായി സാധുവായ ഒരു വെബ്സൈറ്റ് ലിങ്ക് നൽകുക (ഉദാ: https://...).');
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new Error('http അല്ലെങ്കിൽ https ലിങ്കുകൾ മാത്രമേ അനുവദിക്കൂ.');
+  }
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal') || (net.isIP(host) !== 0 && isPrivateIpAddr(host))) {
+    throw new Error('ഈ ലോക്കൽ/പ്രൈവറ്റ് അഡ്രസ്സ് ആക്‌സസ് ചെയ്യാൻ കഴിയില്ല.');
+  }
+  try {
+    const resolved = await dns.lookup(host, { all: true });
+    if (!resolved.length || resolved.some(r => isPrivateIpAddr(r.address))) {
+      throw new Error('സുരക്ഷാ കാരണങ്ങളാൽ ഈ ലിങ്ക് തുറക്കാൻ കഴിയില്ല.');
+    }
+  } catch (err) {
+    if (err && err.message && err.message.includes('സുരക്ഷാ')) throw err;
+    throw new Error('വെബ്സൈറ്റ് കണ്ടെത്താനായില്ല. ലിങ്ക് ശരിയാണോ എന്ന് പരിശോധിക്കുക.');
+  }
+  return parsed;
+}
+
+function decodeHtmlEntities(input) {
+  return String(input || '')
+    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;|&#39;/gi, "'")
+    .replace(/&mdash;/gi, '—')
+    .replace(/&ndash;/gi, '–')
+    .replace(/&rsquo;|&lsquo;/gi, "'")
+    .replace(/&rdquo;|&ldquo;/gi, '"');
+}
+
+function stripHtmlTags(html) {
+  return decodeHtmlEntities(String(html || '').replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractMetaTag(html, key) {
+  const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const patterns = [
+    new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']+)["'][^>]*>`, 'i'),
+    new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${escaped}["'][^>]*>`, 'i')
+  ];
+  for (const re of patterns) {
+    const m = html.match(re);
+    if (m && m[1]) return stripHtmlTags(m[1]);
+  }
+  return '';
+}
+
+function findNewsArticleJsonLd(node) {
+  if (!node || typeof node !== 'object') return null;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      const found = findNewsArticleJsonLd(item);
+      if (found) return found;
+    }
+    return null;
+  }
+  const typeVal = String(node['@type'] || '');
+  if (/NewsArticle|Article|ReportageNewsArticle|BlogPosting/i.test(typeVal) && (typeof node.articleBody === 'string' || typeof node.headline === 'string')) {
+    return {
+      headline: typeof node.headline === 'string' ? node.headline : '',
+      articleBody: typeof node.articleBody === 'string' ? node.articleBody : '',
+      description: typeof node.description === 'string' ? node.description : ''
+    };
+  }
+  if (Array.isArray(node['@graph'])) {
+    return findNewsArticleJsonLd(node['@graph']);
+  }
+  return null;
+}
+
+function extractJsonLdNews(html) {
+  const matches = html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
+  for (const m of matches) {
+    try {
+      const parsed = JSON.parse(m[1].trim());
+      const found = findNewsArticleJsonLd(parsed);
+      if (found && (found.articleBody || found.headline)) {
+        return {
+          headline: decodeHtmlEntities(found.headline || '').trim(),
+          body: decodeHtmlEntities(found.articleBody || '').replace(/\r\n/g, '\n').trim(),
+          description: decodeHtmlEntities(found.description || '').trim()
+        };
+      }
+    } catch {}
+  }
+  return null;
+}
+
+function cleanPortalBoilerplateText(text) {
+  return String(text || '')
+    .split(/\n+/)
+    .map(p => p.trim())
+    .filter(p => {
+      if (!p || p.length < 18) return false;
+      if (/^(Content Highlights:|Published:|Updated:|Also Read:|Read More:|Watch Video)/i.test(p)) return false;
+      if (/^(all rights reserved|copyright|subscribe|sign in|log in|advertisement|follow us|share this|cookie policy|privacy policy)/i.test(p)) return false;
+      if (/വാര്‍ത്തകളോടു പ്രതികരിക്കുന്നവര്‍|മംഗ്ലീഷ് ഒഴിവാക്കുക|മാതൃഭൂമിയുടേതല്ല|മനോരമയുടേതല്ല/i.test(p)) return false;
+      return true;
+    })
+    .join('\n\n')
+    .trim();
+}
+
+function extractParagraphsList(html) {
+  const articleMatch =
+    (html.match(/<article\b[^>]*>([\s\S]*?)<\/article>/i) || [])[1] ||
+    (html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i) || [])[1] ||
+    html;
+
+  const cleaned = articleMatch.replace(/<(script|style|noscript|nav|header|footer|aside|form|svg|iframe)[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+  const paragraphs = [];
+  const seen = new Set();
+
+  for (const m of cleaned.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+    const t = stripHtmlTags(m[1]);
+    if (t.length >= 28 && !seen.has(t)) {
+      seen.add(t);
+      paragraphs.push(t);
+    }
+  }
+  if (paragraphs.length < 2 && articleMatch !== html) {
+    const fullClean = html.replace(/<(script|style|noscript|nav|header|footer|aside|form|svg|iframe)[^>]*>[\s\S]*?<\/\1>/gi, ' ');
+    for (const m of fullClean.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)) {
+      const t = stripHtmlTags(m[1]);
+      if (t.length >= 28 && !seen.has(t)) {
+        seen.add(t);
+        paragraphs.push(t);
+      }
+    }
+  }
+  return cleanPortalBoilerplateText(paragraphs.slice(0, 22).join('\n\n'));
+}
+
+async function freeGoogleTranslateText(text, targetLang = 'ml') {
+  const clean = String(text || '').trim();
+  if (!clean) return '';
+  const chunks = [];
+  let cur = '';
+  for (const part of clean.split(/\n{2,}|(?<=[.!?।])\s+/)) {
+    if ((cur + '\n' + part).length > 1400 && cur) {
+      chunks.push(cur);
+      cur = part;
+    } else {
+      cur = cur ? `${cur}\n\n${part}` : part;
+    }
+  }
+  if (cur) chunks.push(cur);
+
+  const out = [];
+  for (const chunk of chunks.slice(0, 6)) {
+    try {
+      const u = new URL('https://translate.googleapis.com/translate_a/single');
+      u.searchParams.set('client', 'gtx');
+      u.searchParams.set('sl', 'auto');
+      u.searchParams.set('tl', targetLang);
+      u.searchParams.set('dt', 't');
+      u.searchParams.set('q', chunk);
+      const r = await fetch(u.toString(), { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) {
+        out.push(chunk);
+        continue;
+      }
+      const data = await r.json();
+      const translated = Array.isArray(data?.[0]) ? data[0].map(seg => seg?.[0] || '').join('') : '';
+      out.push(translated || chunk);
+    } catch {
+      out.push(chunk);
+    }
+  }
+  return out.join('\n\n').trim();
+}
+
+function guessPortalCategoryFromNews(urlStr, text) {
+  const u = String(urlStr || '').toLowerCase();
+  const t = String(text || '').toLowerCase();
+  if (/\/crime\b|murder|kidnap|arrest|police|തട്ടിക്കൊണ്ടു|അറസ്റ്റ്|കൊലപാതകം|കേസ്|പോലീസ്/i.test(`${u} ${t}`)) return 'CRIME';
+  if (/\/pravasi\b|\/gulf\b|nri|dubai|uae|saudi|qatar|oman|kuwait|bahrain|പ്രവാസി|ദുബായ്|ഗൾഫ്|വിമാന/i.test(`${u} ${t}`)) return 'GULF';
+  if (/\/world\b|\/international\b|israel|iran|russia|ukraine|usa|trump|un\b|ഗാസ|ഇറാൻ|ഇസ്രയേൽ|അമേരിക്ക/i.test(`${u} ${t}`)) return 'INTERNATIONAL';
+  if (/\/sports\b|cricket|football|fifa|olympic|ipl|ക്രിക്കറ്റ്|ഫുട്ബോൾ|സന്തോഷ്|സഞ്ജു|കായികം/i.test(`${u} ${t}`)) return 'SPORTS';
+  if (/\/business\b|sensex|nifty|economy|gold price|bank|ബിസിനസ്|ഓഹരി|സ്വർണ്ണവില/i.test(`${u} ${t}`)) return 'BUSINESS';
+  if (/\/entertainment\b|\/movies\b|cinema|actor|mohanlal|mammootty|സിനിമ|താരം|മോഹൻലാൽ/i.test(`${u} ${t}`)) return 'ENTERTAINMENT';
+  if (/\/india\b|\/national\b|delhi|parliament|modi|ലോക്സഭ|ഡൽഹി|കേന്ദ്രം|പ്രധാനമന്ത്രി/i.test(`${u} ${t}`)) return 'NATIONAL';
+  return 'KERALA';
+}
+
+const WIKI_SEARCH_HEADERS = {
+  'User-Agent': 'NewsFourPortal/1.0 (https://newsfour-portal.onrender.com; draftnewsportal@gmail.com)',
+  Accept: 'application/json'
+};
+
+function isUsableBitmapPhotoUrl(url, mime) {
+  if (!url) return false;
+  if (mime && !/^image\/(jpeg|jpg|png|webp)$/i.test(mime)) return false;
+  return !/\.(svg|pdf|ogg|ogv|webm|mp3|wav|tif|tiff)(\?|$)/i.test(String(url).toLowerCase());
+}
+
+async function buildEnglishImageKeywords(rawTopic) {
+  let base = String(rawTopic || '').trim();
+  if (/[\u0D00-\u0D7F]/.test(base)) {
+    base = await freeGoogleTranslateText(base.slice(0, 250), 'en');
+  }
+  const stop = new Set(['the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'over', 'after', 'amid', 'news', 'latest', 'report', 'breaking', 'kerala']);
+  const words = base
+    .replace(/[^a-zA-Z0-9\s-]/g, ' ')
+    .split(/\s+/)
+    .filter(w => w.length > 1 && !stop.has(w.toLowerCase()));
+  return (words.slice(0, 6).join(' ') || base.slice(0, 60)).trim();
+}
+
+async function queryWikiOnce(englishQuery, pushItem) {
+  try {
+    const wpUrl = new URL('https://en.wikipedia.org/w/api.php');
+    wpUrl.searchParams.set('action', 'query');
+    wpUrl.searchParams.set('format', 'json');
+    wpUrl.searchParams.set('generator', 'search');
+    wpUrl.searchParams.set('gsrsearch', englishQuery);
+    wpUrl.searchParams.set('gsrlimit', '6');
+    wpUrl.searchParams.set('prop', 'pageimages');
+    wpUrl.searchParams.set('piprop', 'thumbnail|original');
+    wpUrl.searchParams.set('pithumbsize', '1000');
+    const wpRes = await fetch(wpUrl.toString(), { headers: WIKI_SEARCH_HEADERS, signal: AbortSignal.timeout(8000) });
+    if (wpRes.ok) {
+      const wpData = await wpRes.json();
+      const pages = wpData?.query?.pages ? Object.values(wpData.query.pages) : [];
+      for (const p of pages) {
+        if (p?.thumbnail?.source) {
+          pushItem({
+            id: `wp-${p.pageid || Date.now()}`,
+            title: p.title || englishQuery,
+            thumbUrl: p.thumbnail.source,
+            fullUrl: p.original?.source || p.thumbnail.source,
+            source: 'wikipedia'
+          });
+        }
+      }
+    }
+  } catch {}
+
+  try {
+    const wcUrl = new URL('https://commons.wikimedia.org/w/api.php');
+    wcUrl.searchParams.set('action', 'query');
+    wcUrl.searchParams.set('format', 'json');
+    wcUrl.searchParams.set('generator', 'search');
+    wcUrl.searchParams.set('gsrnamespace', '6');
+    wcUrl.searchParams.set('gsrsearch', `${englishQuery} filetype:bitmap`);
+    wcUrl.searchParams.set('gsrlimit', '8');
+    wcUrl.searchParams.set('prop', 'imageinfo');
+    wcUrl.searchParams.set('iiprop', 'url|mime');
+    wcUrl.searchParams.set('iiurlwidth', '1000');
+    const wcRes = await fetch(wcUrl.toString(), { headers: WIKI_SEARCH_HEADERS, signal: AbortSignal.timeout(8000) });
+    if (wcRes.ok) {
+      const wcData = await wcRes.json();
+      const pages = wcData?.query?.pages ? Object.values(wcData.query.pages) : [];
+      for (const p of pages) {
+        const info = p?.imageinfo?.[0];
+        if (info?.url) {
+          pushItem({
+            id: `wc-${p.pageid || Date.now()}`,
+            title: String(p.title || englishQuery).replace(/^File:/, '').replace(/\.[^.]+$/, ''),
+            thumbUrl: info.thumburl || info.url,
+            fullUrl: info.url,
+            mime: info.mime,
+            source: 'wikimedia'
+          });
+        }
+      }
+    }
+  } catch {}
+}
+
+async function searchWikiAndCommonsImages(englishQuery, limit = 5) {
+  const results = [];
+  const seen = new Set();
+  const pushItem = (item) => {
+    const key = String(item.fullUrl || '').split('?')[0];
+    if (!key || seen.has(key) || !isUsableBitmapPhotoUrl(item.fullUrl, item.mime)) return;
+    seen.add(key);
+    results.push({
+      id: item.id,
+      title: item.title,
+      thumbUrl: item.thumbUrl || item.fullUrl,
+      fullUrl: item.fullUrl,
+      source: item.source
+    });
+  };
+
+  await queryWikiOnce(englishQuery, pushItem);
+  if (results.length < limit) {
+    const tokens = englishQuery.split(/\s+/).filter(Boolean);
+    if (tokens.length > 2) {
+      await queryWikiOnce(tokens.slice(0, 2).join(' '), pushItem);
+    }
+    if (results.length < limit && tokens.length > 1) {
+      await queryWikiOnce(tokens[tokens.length - 1], pushItem);
+    }
+  }
+
+  return results.slice(0, limit);
+}
+
+app.post('/api/cms/extract-url', requireAuthApi, async (req, res) => {
+  try {
+    const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+    const parsedUrl = await assertSafePublicHttpUrl(rawUrl);
+
+    const response = await fetch(parsedUrl.toString(), {
+      method: 'GET',
+      redirect: 'follow',
+      signal: AbortSignal.timeout(12000),
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+        'Accept-Language': 'ml-IN,ml;q=0.9,en-US;q=0.8,en;q=0.7'
+      }
+    });
+
+    if (response.headers.get('cf-mitigated') || response.status === 403 || response.status === 429) {
+      return res.status(422).json({ error: 'ഈ വെബ്സൈറ്റ് ഓട്ടോമാറ്റിക് റീഡിംഗ് ബ്ലോക്ക് ചെയ്തിരിക്കുന്നു (Anti-bot / Paywall). വാർത്ത കോപ്പി ചെയ്ത് താഴെ പേസ്റ്റ് ചെയ്യുക.' });
+    }
+    if (!response.ok) {
+      return res.status(422).json({ error: `വെബ്സൈറ്റ് തുറക്കാൻ കഴിഞ്ഞില്ല (HTTP ${response.status}).` });
+    }
+
+    const html = await response.text();
+    if ((response.status === 202 || html.length < 35000) && /Just a moment\.\.\.|cf-turnstile|g-recaptcha|hcaptcha|AwsWafIntegration|__cf_chl_|datadome/i.test(html)) {
+      return res.status(422).json({ error: 'ഈ വെബ്സൈറ്റിൽ Bot Protection ഉള്ളതിനാൽ നേരിട്ട് എടുക്കാൻ കഴിഞ്ഞില്ല. വാർത്ത കോപ്പി ചെയ്ത് പേസ്റ്റ് ചെയ്യുക.' });
+    }
+
+    const ogTitle =
+      extractMetaTag(html, 'og:title') ||
+      extractMetaTag(html, 'twitter:title') ||
+      stripHtmlTags((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || '');
+    const metaDesc = extractMetaTag(html, 'og:description') || extractMetaTag(html, 'description');
+    const jsonLd = extractJsonLdNews(html);
+    const htmlBody = extractParagraphsList(html);
+
+    let title = (jsonLd?.headline || ogTitle || '').trim();
+    if (title.includes('|')) {
+      title = title.split('|')[0].trim();
+    }
+    let content = '';
+    if (jsonLd?.body && jsonLd.body.length >= 160) {
+      content = cleanPortalBoilerplateText(jsonLd.body);
+    } else if (htmlBody) {
+      content = htmlBody;
+    } else if (metaDesc) {
+      content = cleanPortalBoilerplateText(metaDesc);
+    }
+
+    let excerpt = cleanPortalBoilerplateText(jsonLd?.description || metaDesc || '').slice(0, 280);
+    if (!excerpt && content) {
+      excerpt = content.split(/(?<=[.!?])\s+|\n+/)[0].slice(0, 240);
+    }
+
+    if (!title && !content) {
+      return res.status(422).json({ error: 'ഈ ലിങ്കിൽ നിന്ന് വാർത്തയുടെ വിവരങ്ങൾ കണ്ടെത്താനായില്ല.' });
+    }
+
+    const combined = `${title}\n${content}`;
+    const mlCount = (combined.match(/[\u0D00-\u0D7F]/g) || []).length;
+    const totalLetters = (combined.match(/\p{L}/gu) || []).length;
+    let translated = false;
+
+    const urlSlugWords = parsedUrl.pathname
+      .split('/')
+      .pop()
+      .replace(/-[a-z0-9]{6,}$/i, '')
+      .replace(/[-_]+/g, ' ')
+      .trim();
+
+    if (totalLetters > 0 && (mlCount < 25 || mlCount / totalLetters < 0.45)) {
+      const [trTitle, trExcerpt, trContent] = await Promise.all([
+        freeGoogleTranslateText(title, 'ml'),
+        excerpt ? freeGoogleTranslateText(excerpt, 'ml') : Promise.resolve(''),
+        freeGoogleTranslateText(content.slice(0, 5000), 'ml')
+      ]);
+      title = trTitle || title;
+      excerpt = trExcerpt || excerpt;
+      content = trContent || content;
+      translated = true;
+    }
+
+    const suggestedCategory = guessPortalCategoryFromNews(rawUrl, `${title} ${content.slice(0, 600)}`);
+    const imageQuery = urlSlugWords && /[a-zA-Z]{3,}/.test(urlSlugWords)
+      ? urlSlugWords.split(/\s+/).slice(0, 6).join(' ')
+      : await buildEnglishImageKeywords(title);
+
+    res.json({
+      ok: true,
+      title,
+      excerpt: excerpt.slice(0, 300),
+      content: content.slice(0, 8000),
+      suggestedCategory,
+      imageQuery,
+      translatedToMalayalam: translated,
+      sourceDomain: parsedUrl.hostname.replace(/^www\./, '')
+    });
+  } catch (err) {
+    res.status(422).json({ error: err?.message || 'വെബ്സൈറ്റിൽ നിന്ന് വാർത്ത എടുക്കാൻ കഴിഞ്ഞില്ല.' });
+  }
+});
+
+app.post('/api/cms/search-images', requireAuthApi, async (req, res) => {
+  try {
+    const rawQuery = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+    const contextText = typeof req.body?.contextText === 'string' ? req.body.contextText.trim() : '';
+    const limit = Math.min(5, Math.max(1, Number(req.body?.limit) || 5));
+    const topic = rawQuery || contextText;
+    if (!topic) {
+      return res.status(400).json({ error: 'ചിത്രങ്ങൾ തിരയാൻ ഒരു കീവേഡ് നൽകുക.' });
+    }
+    const queryUsed = await buildEnglishImageKeywords(topic);
+    const images = await searchWikiAndCommonsImages(queryUsed, limit);
+    res.json({ success: true, queryUsed, images });
+  } catch (err) {
+    res.status(500).json({ error: err?.message || 'Image search failed' });
+  }
+});
+
+app.post('/api/cms/import-image', requireAuthApi, async (req, res) => {
+  try {
+    const rawUrl = typeof req.body?.imageUrl === 'string' ? req.body.imageUrl.trim() : '';
+    const parsedUrl = await assertSafePublicHttpUrl(rawUrl);
+
+    const imgRes = await fetch(parsedUrl.toString(), {
+      signal: AbortSignal.timeout(12000),
+      headers: {
+        'User-Agent': 'NewsFourPortal/1.0 (https://newsfour-portal.onrender.com; draftnewsportal@gmail.com)',
+        Accept: 'image/*,*/*;q=0.8'
+      }
+    });
+    if (!imgRes.ok) {
+      return res.status(422).json({ error: `Could not fetch selected image (HTTP ${imgRes.status})` });
+    }
+    const mime = (imgRes.headers.get('content-type') || 'image/jpeg').split(';')[0].trim().toLowerCase();
+    const extByMime = {
+      'image/jpeg': '.jpg',
+      'image/jpg': '.jpg',
+      'image/png': '.png',
+      'image/webp': '.webp',
+      'image/gif': '.gif'
+    };
+    const ext = extByMime[mime] || '.jpg';
+    const buf = Buffer.from(await imgRes.arrayBuffer());
+    if (buf.length === 0 || buf.length > 8 * 1024 * 1024) {
+      return res.status(422).json({ error: 'Selected image size must be under 8MB.' });
+    }
+
+    const safeName = `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${ext}`;
+    fs.writeFileSync(path.join(uploadsDir, safeName), buf);
+
+    if (dbReady && dbPool) {
+      await dbPool.query(
+        `INSERT INTO portal_uploads (filename, mime, data)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (filename) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data`,
+        [safeName, mime, buf]
+      );
+    }
+
+    res.json({ success: true, url: `/uploads/${safeName}` });
+  } catch (err) {
+    res.status(422).json({ error: err?.message || 'Failed to import image to portal' });
+  }
 });
 
 // Fallback to front page for any non-API routes
