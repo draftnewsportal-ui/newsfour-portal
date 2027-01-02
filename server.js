@@ -4,6 +4,7 @@ const path = require('path');
 const fs = require('fs');
 const multer = require('multer');
 const crypto = require('crypto');
+const { Pool } = require('pg');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -19,6 +20,145 @@ if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 const articlesFile = path.join(dataDir, 'articles.json');
 const settingsFile = path.join(dataDir, 'settings.json');
 const authFile = path.join(dataDir, 'auth.json');
+
+// --- OPTIONAL PERMANENT POSTGRESQL STORAGE (Recommended on Render Free Tier) ---
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();
+let dbPool = null;
+let dbReady = false;
+const memStore = {
+  articles: null,
+  settings: null,
+  auth: null
+};
+
+if (DATABASE_URL) {
+  const isLocalDb = /localhost|127\.0\.0\.1/i.test(DATABASE_URL) && !/sslmode=require/i.test(DATABASE_URL);
+  dbPool = new Pool({
+    connectionString: DATABASE_URL,
+    ssl: isLocalDb ? false : { rejectUnauthorized: false },
+    max: 5,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000
+  });
+  dbPool.on('error', (err) => {
+    console.error('[POSTGRES POOL ERROR]', err.message);
+  });
+}
+
+function fileToStoreKey(file) {
+  if (file === articlesFile) return 'articles';
+  if (file === settingsFile) return 'settings';
+  if (file === authFile) return 'auth';
+  return null;
+}
+
+function getStorageMode() {
+  return dbReady ? 'postgres' : 'ephemeral-json';
+}
+
+function persistKeyToDb(key, data) {
+  if (!dbReady || !dbPool || !key) return;
+  const serialized = JSON.stringify(data);
+  dbPool.query(
+    `INSERT INTO portal_kv (k, v, updated_at)
+     VALUES ($1, $2, NOW())
+     ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v, updated_at = NOW()`,
+    [key, serialized]
+  ).catch((err) => {
+    console.error(`[POSTGRES WRITE ERROR] Failed to persist "${key}":`, err.message);
+  });
+}
+
+async function seedUploadsToDb() {
+  if (!dbReady || !dbPool) return;
+  try {
+    const files = fs.readdirSync(uploadsDir);
+    const mimeByExt = {
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.webp': 'image/webp',
+      '.gif': 'image/gif'
+    };
+    for (const filename of files) {
+      const ext = path.extname(filename).toLowerCase();
+      if (!mimeByExt[ext]) continue;
+      const fullPath = path.join(uploadsDir, filename);
+      if (!fs.statSync(fullPath).isFile()) continue;
+      const buf = fs.readFileSync(fullPath);
+      await dbPool.query(
+        `INSERT INTO portal_uploads (filename, mime, data)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (filename) DO NOTHING`,
+        [filename, mimeByExt[ext], buf]
+      );
+    }
+  } catch (err) {
+    console.error('[POSTGRES SEED UPLOADS ERROR]', err.message);
+  }
+}
+
+async function initDatabase() {
+  if (!dbPool) return;
+  try {
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS portal_kv (
+        k TEXT PRIMARY KEY,
+        v TEXT NOT NULL,
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS portal_uploads (
+        filename TEXT PRIMARY KEY,
+        mime TEXT NOT NULL,
+        data BYTEA NOT NULL,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      );
+    `);
+
+    const kvRes = await dbPool.query('SELECT k, v FROM portal_kv');
+    const dbMap = new Map();
+    for (const row of kvRes.rows) {
+      try {
+        dbMap.set(row.k, JSON.parse(row.v));
+      } catch (e) {
+        console.error(`[POSTGRES PARSE ERROR] "${row.k}":`, e.message);
+      }
+    }
+
+    const seedSpecs = [
+      { key: 'settings', file: settingsFile, fallback: defaultSettings },
+      { key: 'articles', file: articlesFile, fallback: defaultArticles }
+    ];
+
+    for (const spec of seedSpecs) {
+      if (dbMap.has(spec.key)) {
+        memStore[spec.key] = dbMap.get(spec.key);
+        writeJsonLocalOnly(spec.file, memStore[spec.key]);
+      } else {
+        const localSeed = readJsonLocalOnly(spec.file, spec.fallback);
+        memStore[spec.key] = localSeed;
+        await dbPool.query(
+          `INSERT INTO portal_kv (k, v, updated_at) VALUES ($1, $2, NOW()) ON CONFLICT (k) DO NOTHING`,
+          [spec.key, JSON.stringify(localSeed)]
+        );
+      }
+    }
+
+    if (dbMap.has('auth')) {
+      memStore.auth = dbMap.get('auth');
+      writeJsonLocalOnly(authFile, memStore.auth);
+    }
+
+    dbReady = true;
+    await seedUploadsToDb();
+    console.log('✅ PostgreSQL permanent storage connected! Articles, settings, and uploads are persisted across restarts & updates.');
+  } catch (err) {
+    dbReady = false;
+    console.error('⚠️ PostgreSQL initialization failed — falling back to local JSON storage:', err.message);
+  }
+}
 
 // --- AUTHENTICATION & SECURITY CONFIGURATION ---
 const DEFAULT_CMS_PASSWORD = 'newsfour2026';
@@ -179,6 +319,51 @@ app.get(['/admin', '/admin.html'], requireAuthPage, (req, res) => {
   res.sendFile('admin.html', { root: privateDir });
 });
 
+function renderMaintenanceHtml() {
+  return `<!DOCTYPE html>
+<html lang="ml">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NEWSFOUR • NEWSഫോർ — Temporarily Down</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Malayalam:wght@500;700;800&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
+  <style>
+    body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:linear-gradient(145deg,#050a30 0%,#0f172a 55%,#1f0606 100%); color:#fff; font-family:'Outfit','Noto Sans Malayalam',sans-serif; text-align:center; }
+    .card { max-width:520px; width:100%; background:rgba(15,23,42,0.85); border:1px solid rgba(255,196,0,0.28); border-radius:20px; padding:40px 28px; box-shadow:0 24px 60px rgba(0,0,0,0.55); }
+    .logo { width:130px; height:auto; margin-bottom:18px; border-radius:10px; }
+    .pill { display:inline-block; background:#b30000; color:#ffd700; font-size:12px; font-weight:800; letter-spacing:1.2px; padding:5px 14px; border-radius:999px; margin-bottom:16px; }
+    h1 { font-size:1.55rem; line-height:1.4; margin:0 0 12px; font-weight:800; }
+    p { font-size:0.98rem; line-height:1.65; color:#cbd5e1; margin:0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <img src="/images/logo.png" alt="NEWSഫോർ" class="logo" onerror="this.style.display='none'">
+    <div class="pill">MAINTENANCE MODE</div>
+    <h1>വെബ്സൈറ്റ് താൽക്കാലികമായി നിർത്തിവെച്ചിരിക്കുന്നു</h1>
+    <p>സാങ്കേതിക അപ്ഡേറ്റുകൾക്കായി പോർട്ടൽ താൽക്കാലികമായി ഡൗൺ ചെയ്തിരിക്കുകയാണ്. അല്പസമയത്തിനുള്ളിൽ തിരിച്ചെത്തുന്നതാണ്.<br><br><span style="font-size:0.85rem;color:#94a3b8;">NEWSFOUR • The People's Newsroom will be back shortly.</span></p>
+  </div>
+</body>
+</html>`;
+}
+
+// Public Maintenance Guard: when enabled in CMS settings, public news pages show maintenance mode
+app.use((req, res, next) => {
+  if (req.method !== 'GET') return next();
+  const p = req.path;
+  const isPublicPage = p === '/' || p === '/index.html' || p === '/article' || p === '/article.html';
+  if (!isPublicPage) return next();
+
+  const currentSettings = readJson(settingsFile, defaultSettings);
+  if (currentSettings.siteMaintenance && currentSettings.siteMaintenance.enabled) {
+    res.status(503);
+    res.setHeader('Retry-After', '300');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(renderMaintenanceHtml());
+  }
+  next();
+});
+
 function escapeHtmlMeta(str) {
   if (!str) return '';
   return String(str)
@@ -252,11 +437,39 @@ app.get(['/article', '/article.html'], (req, res) => {
   });
 });
 
+// Serve uploaded images: try local disk first, fall back to PostgreSQL DB cache if persisted
+app.get('/uploads/:filename', async (req, res, next) => {
+  const safeName = path.basename(req.params.filename || '');
+  if (!safeName || safeName !== req.params.filename) {
+    return res.status(400).send('Invalid filename');
+  }
+  const localPath = path.join(uploadsDir, safeName);
+  if (fs.existsSync(localPath)) {
+    return res.sendFile(localPath);
+  }
+  if (dbReady && dbPool) {
+    try {
+      const result = await dbPool.query('SELECT mime, data FROM portal_uploads WHERE filename = $1', [safeName]);
+      if (result.rows.length > 0) {
+        const row = result.rows[0];
+        try {
+          fs.writeFileSync(localPath, row.data);
+        } catch {}
+        res.setHeader('Content-Type', row.mime || 'image/jpeg');
+        res.setHeader('Cache-Control', 'public, max-age=31536000');
+        return res.send(row.data);
+      }
+    } catch (err) {
+      console.error('[POSTGRES UPLOAD READ ERROR]', err.message);
+    }
+  }
+  return next();
+});
+
 // Serve public static assets
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Helper to read/write JSON
-function readJson(file, defaultVal) {
+function readJsonLocalOnly(file, defaultVal) {
   try {
     if (!fs.existsSync(file)) {
       fs.writeFileSync(file, JSON.stringify(defaultVal, null, 2), 'utf8');
@@ -270,7 +483,7 @@ function readJson(file, defaultVal) {
   }
 }
 
-function writeJson(file, data) {
+function writeJsonLocalOnly(file, data) {
   try {
     fs.writeFileSync(file, JSON.stringify(data, null, 2), 'utf8');
     return true;
@@ -278,6 +491,28 @@ function writeJson(file, data) {
     console.error(`Error writing ${file}:`, err);
     return false;
   }
+}
+
+// Helper to read/write JSON (with transparent PostgreSQL mirror when DATABASE_URL is configured)
+function readJson(file, defaultVal) {
+  const key = fileToStoreKey(file);
+  if (key && memStore[key] !== null) {
+    return memStore[key];
+  }
+  const parsed = readJsonLocalOnly(file, defaultVal);
+  if (key && dbReady) {
+    memStore[key] = parsed;
+  }
+  return parsed;
+}
+
+function writeJson(file, data) {
+  const key = fileToStoreKey(file);
+  if (key) {
+    memStore[key] = data;
+    persistKeyToDb(key, data);
+  }
+  return writeJsonLocalOnly(file, data);
 }
 
 // Hardened Multer storage for image uploads (Strict Whitelist & Cryptographic Renaming)
@@ -312,6 +547,10 @@ const upload = multer({
 const defaultSettings = {
   portalName: 'NEWSഫോർ',
   tagline: "THE PEOPLE'S NEWSROOM",
+  siteMaintenance: {
+    enabled: false,
+    updatedAt: new Date().toISOString()
+  },
   breakingNews: {
     enabled: true,
     items: [
@@ -427,9 +666,7 @@ Public works crews have cleared storm drains across key arterial intersections, 
   }
 ];
 
-// Initialize data files
-if (!fs.existsSync(settingsFile)) writeJson(settingsFile, defaultSettings);
-if (!fs.existsSync(articlesFile)) writeJson(articlesFile, defaultArticles);
+// Data files are initialized cleanly inside the startup block after initDatabase()
 
 // --- REST API ROUTES ---
 
@@ -517,16 +754,36 @@ app.post('/api/auth/change-password', requireAuthApi, (req, res) => {
 // 1. Get Portal Settings & Breaking News Alert
 app.get('/api/settings', (req, res) => {
   const settings = readJson(settingsFile, defaultSettings);
-  res.json(settings);
+  const articles = readJson(articlesFile, defaultArticles);
+  res.json({
+    ...settings,
+    cmsCapabilities: {
+      maintenanceGuard: true,
+      reporterRemoved: true,
+      storageMode: getStorageMode(),
+      articlesCount: Array.isArray(articles) ? articles.length : 0
+    }
+  });
 });
 
-// 2. Update Portal Settings (e.g., Breaking news ticker & Top 3 featured stories) - PROTECTED
+// 2. Update Portal Settings (e.g., Breaking news ticker, Top 4 boxes & Site Maintenance) - PROTECTED
 app.post('/api/settings', requireAuthApi, (req, res) => {
   const current = readJson(settingsFile, defaultSettings);
   const incomingBreaking = req.body.breakingNews || {};
+  const incomingMaint = req.body.siteMaintenance;
+  const cleanIncoming = { ...req.body };
+  delete cleanIncoming.cmsCapabilities;
   const updated = {
     ...current,
-    ...req.body,
+    ...cleanIncoming,
+    siteMaintenance: incomingMaint !== undefined
+      ? {
+          ...(current.siteMaintenance || {}),
+          ...incomingMaint,
+          enabled: Boolean(incomingMaint.enabled),
+          updatedAt: new Date().toISOString()
+        }
+      : (current.siteMaintenance || { enabled: false }),
     breakingNews: {
       ...current.breakingNews,
       ...incomingBreaking,
@@ -535,7 +792,19 @@ app.post('/api/settings', requireAuthApi, (req, res) => {
     }
   };
   writeJson(settingsFile, updated);
-  res.json({ success: true, settings: updated });
+  const articles = readJson(articlesFile, defaultArticles);
+  res.json({
+    success: true,
+    settings: {
+      ...updated,
+      cmsCapabilities: {
+        maintenanceGuard: true,
+        reporterRemoved: true,
+        storageMode: getStorageMode(),
+        articlesCount: Array.isArray(articles) ? articles.length : 0
+      }
+    }
+  });
 });
 
 // 3. Get Articles (with filters)
@@ -613,7 +882,7 @@ app.post('/api/articles', requireAuthApi, (req, res) => {
   const cleanTitle = cleanInput(title, 350);
   const cleanContent = cleanInput(content, 150000);
   const cleanCategory = cleanInput(category, 60) || 'കേരളം';
-  const cleanAuthor = cleanInput(author, 120) || 'ആഷിഖ് / റിപ്പോർട്ടർ';
+  const cleanAuthor = cleanInput(author, 120);
   const cleanImageUrl = cleanInput(imageUrl, 1500);
   const cleanCaption = cleanInput(imageCaption, 400);
 
@@ -806,11 +1075,24 @@ app.post('/api/admin/reset-views', requireAuthApi, (req, res) => {
 });
 
 // 7. Image Upload Endpoint - PROTECTED
-app.post('/api/upload', requireAuthApi, upload.single('image'), (req, res) => {
+app.post('/api/upload', requireAuthApi, upload.single('image'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No image uploaded' });
   }
   const fileUrl = `/uploads/${req.file.filename}`;
+  if (dbReady && dbPool) {
+    try {
+      const buf = fs.readFileSync(req.file.path);
+      await dbPool.query(
+        `INSERT INTO portal_uploads (filename, mime, data)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (filename) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data`,
+        [req.file.filename, req.file.mimetype || 'image/jpeg', buf]
+      );
+    } catch (err) {
+      console.error('[POSTGRES UPLOAD WRITE ERROR]', err.message);
+    }
+  }
   res.json({ success: true, url: fileUrl });
 });
 
@@ -827,12 +1109,20 @@ app.use((req, res, next) => {
   });
 });
 
-// Start Server
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`====================================================`);
-  console.log(`📰 NEWSFOUR (NEWSഫോർ) DIGITAL NEWS PORTAL IS LIVE!`);
-  console.log(`💻 Local Computer:  http://localhost:${PORT}`);
-  console.log(`📱 Mobile / Wi-Fi:   http://192.168.1.7:${PORT}`);
-  console.log(`✍️ Journalist Desk: http://localhost:${PORT}/admin.html`);
-  console.log(`====================================================`);
-});
+// Start Server (initialize DB store first if DATABASE_URL is configured)
+(async () => {
+  await initDatabase();
+  if (!fs.existsSync(settingsFile) && memStore.settings === null) writeJsonLocalOnly(settingsFile, defaultSettings);
+  if (!fs.existsSync(articlesFile) && memStore.articles === null) writeJsonLocalOnly(articlesFile, defaultArticles);
+  initAuth();
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`====================================================`);
+    console.log(`📰 NEWSFOUR (NEWSഫോർ) DIGITAL NEWS PORTAL IS LIVE!`);
+    console.log(`💾 Storage Engine:  ${getStorageMode()}`);
+    console.log(`💻 Local Computer:  http://localhost:${PORT}`);
+    console.log(`📱 Mobile / Wi-Fi:   http://192.168.1.7:${PORT}`);
+    console.log(`✍️ Journalist Desk: http://localhost:${PORT}/admin.html`);
+    console.log(`====================================================`);
+  });
+})();
