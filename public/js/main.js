@@ -494,33 +494,43 @@ function renderHeroTrio(articles) {
   }
   heroIndex = 0;
 
-  // 2. Pick up to 4 Bottom Sub-Stories from CMS (3 shown on mobile, 4 on desktop)
+  // 2. Automatically pick the Top 4 Most-Read stories in the last 24 hours (3 shown on mobile, 4 on desktop)
   const usedIds = cmsSlides.length > 0 ? [] : [topStory.id];
+  const heroIdsSet = new Set([...usedIds, ...heroSlides.map(s => s.id).filter(Boolean)]);
+  const nowMs = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+
+  const sortByLast24hReads = (a, b) => {
+    const v24Diff = (Number(b.views24h) || 0) - (Number(a.views24h) || 0);
+    if (v24Diff !== 0) return v24Diff;
+
+    const aRecent = (nowMs - new Date(a.publishedAt).getTime()) <= dayMs ? 1 : 0;
+    const bRecent = (nowMs - new Date(b.publishedAt).getTime()) <= dayMs ? 1 : 0;
+    if (bRecent !== aRecent) return bRecent - aRecent;
+
+    const viewsDiff = (Number(b.views) || 0) - (Number(a.views) || 0);
+    if (viewsDiff !== 0) return viewsDiff;
+
+    return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime();
+  };
+
+  const preferredPool = articles.filter(a => !heroIdsSet.has(a.id)).sort(sortByLast24hReads);
   const bottomStories = [];
 
-  const savedBottomIds = [
-    feat.bottom1Id || feat.bottomLeftId,
-    feat.bottom2Id || feat.bottomRightId,
-    feat.bottom3Id,
-    feat.bottom4Id
-  ].filter(Boolean);
-
-  for (const id of savedBottomIds) {
+  for (const art of preferredPool) {
     if (bottomStories.length >= 4) break;
-    const found = articles.find(a => a.id === id && !usedIds.includes(a.id));
-    if (found) {
-      bottomStories.push(found);
-      usedIds.push(found.id);
-    }
+    bottomStories.push(art);
+    usedIds.push(art.id);
   }
 
-  const autoSkipIds = new Set([...usedIds, ...heroSlides.map(s => s.id).filter(Boolean)]);
-  for (const art of articles) {
-    if (bottomStories.length >= 4) break;
-    if (!autoSkipIds.has(art.id)) {
+  if (bottomStories.length < 4) {
+    const remainingPool = articles
+      .filter(a => !bottomStories.some(b => b.id === a.id))
+      .sort(sortByLast24hReads);
+    for (const art of remainingPool) {
+      if (bottomStories.length >= 4) break;
       bottomStories.push(art);
       usedIds.push(art.id);
-      autoSkipIds.add(art.id);
     }
   }
 

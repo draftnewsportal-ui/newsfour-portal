@@ -781,9 +781,6 @@ async function loadAdminArticles() {
     const totalViews = articles.reduce((sum, a) => sum + (a.views || 0), 0);
     document.getElementById('statTotalViews').textContent = totalViews.toLocaleString();
 
-    // Populate Top 3 Stories Selector Dropdowns
-    populateFeaturedStoriesDropdowns(articles, savedAdminSettings?.featuredStories);
-
     // Populate breaking news story link dropdown
     const storySelect = document.getElementById('newBreakingStorySelect');
     if (storySelect) {
@@ -951,115 +948,6 @@ function toggleQrCode() {
   const box = document.getElementById('qrModalBox');
   if (!box) return;
   box.style.display = box.style.display === 'none' ? 'block' : 'none';
-}
-
-// 7. Front Page Bottom Boxes (4 Bottom Stories) Controller
-function populateFeaturedStoriesDropdowns(articles, featuredStories) {
-  const selectB1 = document.getElementById('selectFeaturedBottom1');
-  const selectB2 = document.getElementById('selectFeaturedBottom2');
-  const selectB3 = document.getElementById('selectFeaturedBottom3');
-  const selectB4 = document.getElementById('selectFeaturedBottom4');
-
-  if (!selectB1 || !selectB2 || !selectB3 || !selectB4) return;
-
-  const buildOptions = (placeholder) => {
-    return `<option value="">${placeholder}</option>` +
-      articles.map(a => `<option value="${a.id}">[${escapeHtml(formatSegmentName(a.category))}] ${escapeHtml(a.title)}</option>`).join('');
-  };
-
-  selectB1.innerHTML = buildOptions('-- Choose Bottom Box 1 --');
-  selectB2.innerHTML = buildOptions('-- Choose Bottom Box 2 --');
-  selectB3.innerHTML = buildOptions('-- Choose Bottom Box 3 --');
-  selectB4.innerHTML = buildOptions('-- Choose Bottom Box 4 --');
-
-  const feat = featuredStories || {};
-  const used = [];
-  const pickNext = (savedVal, el) => {
-    if (savedVal && articles.some(a => a.id === savedVal)) {
-      el.value = savedVal;
-      used.push(savedVal);
-    } else {
-      const next = articles.find(a => !used.includes(a.id));
-      if (next) {
-        el.value = next.id;
-        used.push(next.id);
-      }
-    }
-  };
-
-  pickNext(feat.bottom1Id || feat.bottomLeftId, selectB1);
-  pickNext(feat.bottom2Id || feat.bottomRightId, selectB2);
-  pickNext(feat.bottom3Id, selectB3);
-  pickNext(feat.bottom4Id, selectB4);
-
-  updateFeaturedPreview();
-}
-
-function updateFeaturedPreview() {
-  const b1Id = document.getElementById('selectFeaturedBottom1')?.value;
-  const b2Id = document.getElementById('selectFeaturedBottom2')?.value;
-  const b3Id = document.getElementById('selectFeaturedBottom3')?.value;
-  const b4Id = document.getElementById('selectFeaturedBottom4')?.value;
-
-  const setBox = (elId, storyId, label) => {
-    const el = document.getElementById(elId);
-    if (!el) return;
-    const story = allAdminArticles.find(a => a.id === storyId);
-    el.innerHTML = story
-      ? `<span style="color:#B30000; font-size:0.72rem; text-transform:uppercase; font-weight:800;">${label}:</span><br><strong>${escapeHtml(story.title)}</strong>`
-      : `<span style="color:#9ca3af;">${label}: None selected</span>`;
-  };
-
-  setBox('previewBottom1Box', b1Id, 'Box 1');
-  setBox('previewBottom2Box', b2Id, 'Box 2');
-  setBox('previewBottom3Box', b3Id, 'Box 3');
-  setBox('previewBottom4Box', b4Id, 'Box 4 (Desktop)');
-}
-
-async function saveFeaturedTopStories() {
-  const bottom1Id = document.getElementById('selectFeaturedBottom1')?.value || '';
-  const bottom2Id = document.getElementById('selectFeaturedBottom2')?.value || '';
-  const bottom3Id = document.getElementById('selectFeaturedBottom3')?.value || '';
-  const bottom4Id = document.getElementById('selectFeaturedBottom4')?.value || '';
-  const statusEl = document.getElementById('featuredSaveStatus');
-
-  if (statusEl) {
-    statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving changes...';
-  }
-
-  try {
-    const res = await cmsFetch('/api/settings', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        featuredStories: {
-          bottom1Id,
-          bottom2Id,
-          bottom3Id,
-          bottom4Id,
-          bottomLeftId: bottom1Id,
-          bottomRightId: bottom2Id
-        }
-      })
-    });
-
-    const data = await res.json();
-    if (res.ok && data.success) {
-      savedAdminSettings = data.settings;
-      if (statusEl) {
-        statusEl.innerHTML = '<span style="color:#16a34a; font-weight:700;"><i class="fa-solid fa-circle-check"></i> Front page layout saved and live!</span>';
-      }
-      showNotice('Front page layout updated successfully!', '/');
-    } else {
-      if (statusEl) {
-        statusEl.innerHTML = '<span style="color:#dc2626; font-weight:700;"><i class="fa-solid fa-triangle-exclamation"></i> Error saving stories.</span>';
-      }
-    }
-  } catch (err) {
-    if (statusEl) {
-      statusEl.innerHTML = '<span style="color:#dc2626; font-weight:700;">Connection failed: ' + err.message + '</span>';
-    }
-  }
 }
 
 // 8. CMS Authentication & Session Management
