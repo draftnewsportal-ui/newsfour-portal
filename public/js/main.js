@@ -270,7 +270,7 @@ function startHeroCarousel() {
   if (heroSlides.length > 1) {
     heroCarouselTimer = setInterval(() => {
       advanceHeroSlide(1);
-    }, 3000);
+    }, 2000);
   }
 }
 
