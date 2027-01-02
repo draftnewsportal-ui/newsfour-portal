@@ -295,6 +295,211 @@ async function handleFileUpload(e) {
   }
 }
 
+// 3b. Extract News From External URL & Auto-Find 5 Suggested Photos
+let cmsSuggestedPhotos = [];
+
+async function handleExtractNewsUrl() {
+  const urlInput = document.getElementById('extractUrlInput');
+  const btn = document.getElementById('extractUrlBtn');
+  const statusEl = document.getElementById('extractUrlStatus');
+  const rawUrl = urlInput ? urlInput.value.trim() : '';
+
+  if (!rawUrl) {
+    alert('ദയവായി ഒരു ന്യൂസ് പോർട്ടൽ ലിങ്ക് നൽകുക (ഉദാ: https://...)');
+    if (urlInput) urlInput.focus();
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Extracting...';
+  if (statusEl) {
+    statusEl.style.display = 'block';
+    statusEl.style.color = '#1e40af';
+    statusEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> വാർത്ത എക്സ്ട്രാക്ട് ചെയ്ത് ഇൻപുട്ട് ബോക്സുകളിലേക്ക് നിറയ്ക്കുന്നു...';
+  }
+
+  try {
+    const res = await cmsFetch('/api/cms/extract-url', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ url: rawUrl })
+    });
+    const data = await res.json();
+
+    if (!res.ok || !data.ok) {
+      throw new Error(data.error || 'വാർത്ത എക്സ്ട്രാക്ട് ചെയ്യാൻ സാധിച്ചില്ല.');
+    }
+
+    document.getElementById('storyTitle').value = data.title || '';
+    if (document.getElementById('storyExcerpt')) {
+      document.getElementById('storyExcerpt').value = data.excerpt || '';
+    }
+    document.getElementById('storyContent').value = data.content || '';
+    if (data.suggestedCategory && document.getElementById('storyCategory')) {
+      document.getElementById('storyCategory').value = data.suggestedCategory;
+    }
+
+    const queryInput = document.getElementById('cmsPhotoQuery');
+    if (queryInput) {
+      queryInput.value = data.imageQuery || data.title || '';
+    }
+
+    if (statusEl) {
+      statusEl.style.color = '#15803d';
+      statusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>${escapeHtml(data.sourceDomain || 'News Portal')}</strong>-ൽ നിന്ന് വാർത്ത എക്സ്ട്രാക്ട് ചെയ്തു${data.translatedToMalayalam ? ' (മലയാളത്തിലേക്ക് വിവർത്തനം ചെയ്തു)' : ''}. അനുയോജ്യമായ 5 ചിത്രങ്ങൾ കണ്ടെത്തുന്നു...`;
+    }
+
+    await searchAdminPhotos(data.imageQuery || data.title, data.title);
+  } catch (err) {
+    if (statusEl) {
+      statusEl.style.display = 'block';
+      statusEl.style.color = '#dc2626';
+      statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${escapeHtml(err.message || 'Extraction failed')}`;
+    }
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Extract & Fill';
+  }
+}
+
+async function searchAdminPhotos(overrideQuery, contextText) {
+  const queryEl = document.getElementById('cmsPhotoQuery');
+  const btn = document.getElementById('cmsFindPhotosBtn');
+  const statusEl = document.getElementById('cmsPhotoStatus');
+  const gridEl = document.getElementById('cmsPhotoGrid');
+
+  const query = typeof overrideQuery === 'string' && overrideQuery.trim()
+    ? overrideQuery.trim()
+    : (queryEl?.value.trim() || document.getElementById('storyTitle')?.value.trim() || '');
+
+  if (!query) {
+    alert('ചിത്രങ്ങൾ തിരയാൻ ഒരു കീവേഡോ തലക്കെട്ടോ നൽകുക.');
+    if (queryEl) queryEl.focus();
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Searching...';
+  }
+  if (statusEl) {
+    statusEl.style.color = '#1e40af';
+    statusEl.textContent = '5 ചിത്രങ്ങൾ കണ്ടെത്തുന്നു...';
+  }
+  if (gridEl) {
+    gridEl.innerHTML = '<div style="grid-column:1/-1; font-size:0.82rem; color:#64748b; padding:0.5rem 0;">Loading 5 photo options...</div>';
+  }
+
+  try {
+    const res = await cmsFetch('/api/cms/search-images', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query, contextText: contextText || '', limit: 5 })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'ചിത്രങ്ങൾ കണ്ടെത്താൻ സാധിച്ചില്ല.');
+    }
+
+    cmsSuggestedPhotos = Array.isArray(data.images) ? data.images.slice(0, 5) : [];
+    if (queryEl && !queryEl.value.trim() && data.queryUsed) {
+      queryEl.value = data.queryUsed;
+    }
+
+    if (cmsSuggestedPhotos.length === 0) {
+      if (statusEl) {
+        statusEl.style.color = '#b45309';
+        statusEl.textContent = 'ചിത്രങ്ങൾ ലഭിച്ചില്ല. മറ്റൊരു ഇംഗ്ലീഷ് കീവേഡ് നൽകി ശ്രമിക്കുക.';
+      }
+      if (gridEl) gridEl.innerHTML = '';
+      return;
+    }
+
+    if (statusEl) {
+      statusEl.style.color = '#15803d';
+      statusEl.textContent = `${cmsSuggestedPhotos.length} ചിത്രങ്ങൾ തയ്യാർ — ക്ലിക്ക് ചെയ്ത് തിരഞ്ഞെടുക്കുക`;
+    }
+    renderCmsPhotoGrid(-1);
+  } catch (err) {
+    if (statusEl) {
+      statusEl.style.color = '#dc2626';
+      statusEl.textContent = err.message || 'Search failed';
+    }
+    if (gridEl) gridEl.innerHTML = '';
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i> Find 5 Photos';
+    }
+  }
+}
+
+function renderCmsPhotoGrid(selectedIndex, loadingIndex = -1) {
+  const gridEl = document.getElementById('cmsPhotoGrid');
+  if (!gridEl) return;
+
+  gridEl.innerHTML = cmsSuggestedPhotos.map((img, idx) => {
+    const isSelected = idx === selectedIndex;
+    const isLoading = idx === loadingIndex;
+    return `
+      <button type="button" onclick="selectCmsSuggestedPhoto(${idx})" style="position:relative; padding:0; border:2px solid ${isSelected ? '#dc2626' : '#cbd5e1'}; border-radius:8px; overflow:hidden; background:#0f172a; cursor:pointer; text-align:left; transition:transform 0.15s;">
+        <img src="${escapeHtml(img.thumbUrl || img.fullUrl)}" alt="${escapeHtml(img.title || '')}" referrerpolicy="no-referrer" style="width:100%; height:90px; object-fit:cover; display:block; opacity:${isLoading ? '0.45' : '1'};">
+        <div style="padding:4px 6px; font-size:0.7rem; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:#0f172a;">
+          ${isLoading ? 'Uploading...' : escapeHtml(img.title || `Photo ${idx + 1}`)}
+        </div>
+        ${isSelected ? '<span style="position:absolute; top:5px; right:5px; background:#dc2626; color:#fff; font-size:0.65rem; font-weight:800; padding:2px 6px; border-radius:999px;">Selected</span>' : ''}
+      </button>
+    `;
+  }).join('');
+}
+
+async function selectCmsSuggestedPhoto(idx) {
+  const img = cmsSuggestedPhotos[idx];
+  if (!img) return;
+  const statusEl = document.getElementById('cmsPhotoStatus');
+  renderCmsPhotoGrid(-1, idx);
+  if (statusEl) {
+    statusEl.style.color = '#1e40af';
+    statusEl.textContent = 'തിരഞ്ഞെടുത്ത ചിത്രം പോർട്ടലിലേക്ക് സേവ് ചെയ്യുന്നു...';
+  }
+
+  try {
+    let res = await cmsFetch('/api/cms/import-image', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageUrl: img.fullUrl || img.thumbUrl })
+    });
+    let data = await res.json();
+
+    if ((!res.ok || !data.url) && img.thumbUrl && img.thumbUrl !== img.fullUrl) {
+      res = await cmsFetch('/api/cms/import-image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ imageUrl: img.thumbUrl })
+      });
+      data = await res.json();
+    }
+
+    if (!res.ok || !data.url) {
+      throw new Error(data.error || 'Image import failed');
+    }
+
+    document.getElementById('storyImageUrl').value = data.url;
+    updateImagePreview();
+    renderCmsPhotoGrid(idx, -1);
+    if (statusEl) {
+      statusEl.style.color = '#15803d';
+      statusEl.textContent = 'ചിത്രം തിരഞ്ഞെടുത്ത് സേവ് ചെയ്തു!';
+    }
+  } catch (err) {
+    renderCmsPhotoGrid(-1, -1);
+    if (statusEl) {
+      statusEl.style.color = '#dc2626';
+      statusEl.textContent = err.message || 'Image import failed';
+    }
+  }
+}
+
 // 9. Top Banner Newsroom Animation Studio Controller
 function getBannerAnimFormValues() {
   return {
@@ -468,12 +673,20 @@ function startEditStory(id) {
   
   if (art.category) {
     const catSelect = document.getElementById('storyCategory');
+    const mlToOpt = {
+      'കേരളം': 'KERALA',
+      'ക്രൈം': 'CRIME',
+      'പ്രാദേശികം': 'LOCAL',
+      'ദേശീയം': 'NATIONAL',
+      'ഇന്റർനാഷണൽ': 'INTERNATIONAL',
+      'കായികം': 'SPORTS',
+      'ബിസിനസ്': 'BUSINESS',
+      'വിനോദം': 'ENTERTAINMENT',
+      'പ്രവാസം': 'GULF'
+    };
+    const mapped = mlToOpt[art.category] || art.category.toUpperCase();
     const options = Array.from(catSelect.options).map(o => o.value);
-    if (options.includes(art.category.toUpperCase())) {
-      catSelect.value = art.category.toUpperCase();
-    } else {
-      catSelect.value = art.category;
-    }
+    catSelect.value = options.includes(mapped) ? mapped : 'KERALA';
   }
 
   document.getElementById('storyImageUrl').value = art.imageUrl || '';
@@ -524,6 +737,18 @@ function cancelEditStory() {
   document.getElementById('imagePreviewBox').style.display = 'none';
   document.getElementById('storyIsBreaking').checked = false;
   document.getElementById('storyIsLead').checked = false;
+
+  const urlIn = document.getElementById('extractUrlInput');
+  if (urlIn) urlIn.value = '';
+  const urlSt = document.getElementById('extractUrlStatus');
+  if (urlSt) { urlSt.style.display = 'none'; urlSt.innerHTML = ''; }
+  const phQ = document.getElementById('cmsPhotoQuery');
+  if (phQ) phQ.value = '';
+  const phSt = document.getElementById('cmsPhotoStatus');
+  if (phSt) phSt.textContent = '';
+  const phGrid = document.getElementById('cmsPhotoGrid');
+  if (phGrid) phGrid.innerHTML = '';
+  cmsSuggestedPhotos = [];
 
   const banner = document.getElementById('editingModeBanner');
   if (banner) banner.style.display = 'none';
