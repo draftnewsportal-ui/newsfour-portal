@@ -2206,7 +2206,7 @@ body.has-always-docked-bar {
   height: 100%;
   width: 0%;
   background: linear-gradient(90deg, #B30000 0%, #ef4444 100%);
-  animation: breakingProgress 3s linear forwards;
+  animation: breakingProgress 2s linear forwards;
 }
 
 .carousel-paused .hero-progress-fill,
