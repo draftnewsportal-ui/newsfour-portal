@@ -317,6 +317,15 @@
         <div class="stat-val" style="color:#dc2626;" id="statBreakingStatus">ACTIVE</div>
         <div class="stat-lbl">Top Breaking Banner</div>
       </div>
+      <div class="stat-pill" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+        <div>
+          <div class="stat-val" style="color:#16a34a;" id="statSiteMode">LIVE</div>
+          <div class="stat-lbl">Public Website Status</div>
+        </div>
+        <button type="button" id="toggleSiteDownBtn" onclick="toggleSiteMaintenance()" style="background:#991b1b; color:#fff; border:none; padding:0.55rem 0.9rem; border-radius:8px; font-size:0.78rem; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+          <i class="fa-solid fa-power-off"></i> Take Website Down
+        </button>
+      </div>
     </div>
 
     <!-- CARD 1: 🚨 BREAKING BOX & MINI BAND CONTROLLER -->
@@ -526,26 +535,20 @@
           <textarea id="storyExcerpt" class="form-input" rows="2" maxlength="300" placeholder="Optional 1–2 line summary / subheading (leave blank to auto-generate from story start)..." style="resize:vertical; min-height:56px;"></textarea>
         </div>
 
-        <!-- 2. Category & Author -->
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label">Category</label>
-            <select id="storyCategory" class="form-select">
-              <option value="KERALA">KERALA</option>
-              <option value="CRIME">CRIME</option>
-              <option value="LOCAL">LOCAL</option>
-              <option value="NATIONAL">NATIONAL</option>
-              <option value="SPORTS">SPORTS</option>
-              <option value="BUSINESS">BUSINESS</option>
-              <option value="ENTERTAINMENT">ENTERTAINMENT</option>
-              <option value="GULF">GULF / NRI</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Reporter / Byline</label>
-            <input type="text" id="storyAuthor" class="form-input" value="ആഷിഖ് / റിപ്പോർട്ടർ">
-          </div>
+        <!-- 2. Category -->
+        <div class="form-group">
+          <label class="form-label">Category</label>
+          <select id="storyCategory" class="form-select">
+            <option value="KERALA">KERALA</option>
+            <option value="CRIME">CRIME</option>
+            <option value="LOCAL">LOCAL</option>
+            <option value="NATIONAL">NATIONAL</option>
+            <option value="INTERNATIONAL">INTERNATIONAL</option>
+            <option value="SPORTS">SPORTS</option>
+            <option value="BUSINESS">BUSINESS</option>
+            <option value="ENTERTAINMENT">ENTERTAINMENT</option>
+            <option value="GULF">GULF / NRI</option>
+          </select>
         </div>
 
         <!-- 3. Lead Photo -->
