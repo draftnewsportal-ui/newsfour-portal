@@ -51,10 +51,6 @@ async function loadAdminSettings() {
       renderBreakingItemsList();
     }
 
-    if (allAdminArticles.length > 0) {
-      populateFeaturedStoriesDropdowns(allAdminArticles, data.featuredStories);
-    }
-
     if (data.location && document.getElementById('settingLocation')) {
       document.getElementById('settingLocation').value = data.location;
     }
