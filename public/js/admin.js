@@ -69,8 +69,59 @@ async function loadAdminSettings() {
     }
 
     initBannerAnimControls(data.bannerAnimation);
+    updateSiteStatusUI(Boolean(data.siteMaintenance && data.siteMaintenance.enabled));
   } catch (err) {
     console.error('Failed to load settings:', err);
+  }
+}
+
+function updateSiteStatusUI(isDown) {
+  const statEl = document.getElementById('statSiteMode');
+  const btnEl = document.getElementById('toggleSiteDownBtn');
+  if (statEl) {
+    statEl.textContent = isDown ? 'DOWN' : 'LIVE';
+    statEl.style.color = isDown ? '#dc2626' : '#16a34a';
+  }
+  if (btnEl) {
+    if (isDown) {
+      btnEl.style.background = '#16a34a';
+      btnEl.innerHTML = '<i class="fa-solid fa-play"></i> Bring Website Live';
+    } else {
+      btnEl.style.background = '#991b1b';
+      btnEl.innerHTML = '<i class="fa-solid fa-power-off"></i> Take Website Down';
+    }
+  }
+}
+
+async function toggleSiteMaintenance() {
+  const currentlyDown = Boolean(savedAdminSettings?.siteMaintenance?.enabled);
+  const nextDown = !currentlyDown;
+  const btnEl = document.getElementById('toggleSiteDownBtn');
+  if (btnEl) btnEl.disabled = true;
+
+  try {
+    const res = await cmsFetch('/api/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ siteMaintenance: { enabled: nextDown } })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      savedAdminSettings = data.settings;
+      updateSiteStatusUI(nextDown);
+      showNotice(
+        nextDown
+          ? 'Website is now DOWN (Maintenance Mode ON).'
+          : 'Website is now LIVE again!',
+        '/'
+      );
+    } else {
+      alert('Failed to update website status.');
+    }
+  } catch (err) {
+    alert('Error updating website status: ' + err.message);
+  } finally {
+    if (btnEl) btnEl.disabled = false;
   }
 }
 
@@ -336,7 +387,7 @@ async function handlePublishStory(e) {
   const title = document.getElementById('storyTitle').value.trim();
   const excerpt = document.getElementById('storyExcerpt')?.value.trim() || '';
   const category = document.getElementById('storyCategory').value;
-  const author = document.getElementById('storyAuthor').value.trim();
+  const author = '';
   const imageUrl = document.getElementById('storyImageUrl').value.trim();
   const imageCaption = document.getElementById('storyImageCaption').value.trim();
   const isBreaking = document.getElementById('storyIsBreaking').checked;
@@ -425,7 +476,6 @@ function startEditStory(id) {
     }
   }
 
-  document.getElementById('storyAuthor').value = art.author || 'ആഷിഖ് / റിപ്പോർട്ടർ';
   document.getElementById('storyImageUrl').value = art.imageUrl || '';
   document.getElementById('storyImageCaption').value = art.imageCaption || '';
   document.getElementById('storyIsBreaking').checked = Boolean(art.isBreaking);

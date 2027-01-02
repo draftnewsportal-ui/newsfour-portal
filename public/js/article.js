@@ -275,16 +275,6 @@ function renderArticle(art) {
     excerptEl.textContent = excerptText;
     excerptEl.style.display = excerptText ? 'block' : 'none';
   }
-  document.getElementById('articleAuthor').textContent = art.author || 'Reporter';
-
-  // Initials for avatar
-  const initials = (art.author || 'N4')
-    .split(' ')
-    .map(w => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase() || 'N4';
-  document.getElementById('authorInitials').textContent = initials;
 
   // Format date & time in English
   const dateObj = new Date(art.publishedAt);

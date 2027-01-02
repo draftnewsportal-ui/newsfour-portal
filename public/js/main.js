@@ -337,7 +337,6 @@ function renderActiveHeroSlide(enterFrom = 'right') {
         <div class="hero-footer-row">
           <div class="trio-meta">
             <span><i class="fa-regular fa-clock"></i> ${formatTimeAgo(story.publishedAt)}</span>
-            <span><i class="fa-regular fa-user"></i> ${escapeHtml(story.author || 'News Desk')}</span>
           </div>
           ${dotsHtml}
         </div>
@@ -641,7 +640,6 @@ function renderGrid(articles, excludedIds = []) {
         </h3>
         <p class="story-card-excerpt">${escapeHtml(a.excerpt || '')}</p>
         <div class="article-meta">
-          <span><i class="fa-regular fa-user"></i> ${escapeHtml(a.author)}</span>
           <span><i class="fa-regular fa-clock"></i> ${formatTimeAgo(a.publishedAt)}</span>
         </div>
       </div>
